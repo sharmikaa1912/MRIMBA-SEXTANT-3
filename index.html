@@ -100,7 +100,7 @@
         <h2 id="instructions-title">The art of<br>finding your way.</h2>
         <div class="instruction-list">
           <div class="instruction-item"><span>01</span><div><strong>Steer or chart a course</strong><p>W A S D or arrows steer. Click or tap to set a course.</p></div></div>
-          <div class="instruction-item"><span>02</span><div><strong>Tune the twin horizon mirrors</strong><p>Use Q / E, buttons, or mouse wheel. Match nodes A / B to open the forgiving safe lane.</p></div></div>
+          <div class="instruction-item"><span>02</span><div><strong>Tune the twin horizon mirrors</strong><p>Q / E or wheel tunes pitch. Z / X turns A; N / M turns B. Buttons work too. Green beams mean you are aligned.</p></div></div>
           <div class="instruction-item"><span>03</span><div><strong>Gather two resonant notes</strong><p>Follow the gold pointer. Shoals move slowly, and three lanterns give you room to learn.</p></div></div>
         </div>
         <button class="dialog-play-button" id="instructions-play-button" type="button">Got it <span aria-hidden="true">↗</span></button>
@@ -151,7 +151,7 @@
           <div class="canvas-frame" id="game-frame">
             <canvas id="game-canvas" aria-label="Level 1, The First Resonance. Sail a single-screen amphitheater, tune nodes A and B, gather two notes, and avoid two slowly moving shoals." role="img"></canvas>
             <div class="canvas-vignette" aria-hidden="true"></div>
-            <div class="sextant-hud" aria-label="Mallet-pitch sextant">
+            <div class="sextant-hud" aria-label="Mallet-pitch and horizon mirror controls">
               <span class="sextant-hud-label">LEVEL 01 · TWIN HORIZON NODES</span>
               <div class="pitch-dial">
                 <button class="pitch-step" id="pitch-down" type="button" aria-label="Lower sextant pitch">−</button>
@@ -159,10 +159,26 @@
                 <button class="pitch-step" id="pitch-up" type="button" aria-label="Raise sextant pitch">+</button>
                 <span class="pitch-shortcut">Q / E · WHEEL</span>
               </div>
+              <div class="mirror-controls" aria-label="Horizon mirror angle controls">
+                <div class="mirror-angle-row">
+                  <span class="mirror-angle-name">NODE A</span>
+                  <button class="mirror-step" type="button" data-mirror="0" data-mirror-adjust="-2" aria-label="Turn mirror A down 2 degrees">−</button>
+                  <output id="mirror-a-display" aria-label="Mirror A angle">-22°</output>
+                  <button class="mirror-step" type="button" data-mirror="0" data-mirror-adjust="2" aria-label="Turn mirror A up 2 degrees">+</button>
+                  <span class="mirror-key-hint">Z / X</span>
+                </div>
+                <div class="mirror-angle-row">
+                  <span class="mirror-angle-name">NODE B</span>
+                  <button class="mirror-step" type="button" data-mirror="1" data-mirror-adjust="-2" aria-label="Turn mirror B down 2 degrees">−</button>
+                  <output id="mirror-b-display" aria-label="Mirror B angle">+28°</output>
+                  <button class="mirror-step" type="button" data-mirror="1" data-mirror-adjust="2" aria-label="Turn mirror B up 2 degrees">+</button>
+                  <span class="mirror-key-hint">N / M</span>
+                </div>
+              </div>
               <span class="alignment-status" id="alignment-status">ALIGN MIRROR BEAMS</span>
             </div>
             <div class="canvas-coordinate" aria-hidden="true">N 12° 04' &nbsp; · &nbsp; E 61° 18'</div>
-            <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> CLICK / TAP TO CHART <span class="caption-separator">·</span> Q / E TO TUNE PITCH</div>
+            <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> CLICK / TAP TO CHART <span class="caption-separator">·</span> Q / E PITCH <span class="caption-separator">·</span> Z / X NODE A <span class="caption-separator">·</span> N / M NODE B</div>
             <div class="game-overlay" id="game-overlay">
               <div class="overlay-card">
                 <span class="overlay-symbol" id="overlay-symbol" aria-hidden="true">✳</span>
@@ -207,7 +223,7 @@
 
       <section class="lower-notes" aria-label="Game instructions">
         <div class="note-block"><span class="note-index">01 / STEER</span><p>Use <strong>W A S D</strong> or the arrow keys. Click or tap the water to chart a course.</p></div>
-        <div class="note-block"><span class="note-index">02 / RESONATE</span><p>Adjust pitch with <strong>Q / E</strong> or the buttons. Align the two horizon nodes to open a generous safe lane.</p></div>
+        <div class="note-block"><span class="note-index">02 / RESONATE</span><p><strong>Q / E</strong> tunes pitch; <strong>Z / X</strong> turns A and <strong>N / M</strong> turns B. Align green beams to open the safe lane.</p></div>
         <div class="note-block"><span class="note-index">03 / GATHER</span><p>Find both glowing notes and watch the two slow-moving shoals. Three lanterns give you room to learn.</p></div>
       </section>
 

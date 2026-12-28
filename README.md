@@ -12,12 +12,14 @@ Open `index.html` in a modern browser. No build step or external packages are re
 
 - **Move:** Arrow keys or W A S D
 - **Chart a course:** Click or tap the water; keyboard steering takes over immediately
-- **Tune the sextant:** Q / E, the pitch buttons, or the mouse wheel
+- **Tune pitch:** Q / E, pitch buttons, or the mouse wheel
+- **Turn mirror A:** Z / X or its angle buttons
+- **Turn mirror B:** N / M or its angle buttons
 - **Pause / resume:** P, Escape, or the pause button
 - **Touch:** On-screen directional pad on narrow screens
 - **Sound:** Toggle with the speaker button
 
-Match your pitch to the rotating mirror beams to open a temporary safe lane. Shoals only spare the boat while it is inside that lane. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
+Tune the pitch and both mirror angles until the beams meet the next note. Misalignment shows a warm-colored miss marker and plays a soft low tone; a green lock chimes and opens the temporary safe lane. Shoals only spare the boat while it is inside that lane. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
 
 ## Files
 

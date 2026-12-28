@@ -155,7 +155,7 @@ body.menu-open { overflow: hidden; }
 .menu-footer { color: #71847a; font-size: 7px; }
 .menu-footer i { padding-left: 5px; color: var(--gold); font-size: 10px; font-style: normal; }
 
-.instructions-dialog { width: min(460px, calc(100% - 32px)); max-height: min(90vh, 670px); overflow-y: auto; padding: 25px 29px 20px; border: 1px solid rgba(214, 202, 164, .26); border-radius: 4px; color: var(--ink); background: linear-gradient(145deg, #10282d, #0a1e24); box-shadow: 0 24px 100px rgba(0, 0, 0, .45); }
+.instructions-dialog { width: min(460px, calc(100% - 32px)); max-height: min(94vh, 730px); overflow-y: auto; padding: 25px 29px 20px; border: 1px solid rgba(214, 202, 164, .26); border-radius: 4px; color: var(--ink); background: linear-gradient(145deg, #10282d, #0a1e24); box-shadow: 0 24px 100px rgba(0, 0, 0, .45); }
 .instructions-dialog::backdrop { background: rgba(3, 14, 18, .67); backdrop-filter: blur(7px); }
 .instructions-dialog[open] { animation: dialog-arrive .24s cubic-bezier(.2, .75, .25, 1) both; }
 .dialog-topline { display: flex; align-items: center; justify-content: space-between; color: #879689; font: 8px var(--mono); letter-spacing: .12em; }
@@ -243,6 +243,14 @@ h1 em { color: var(--gold); font-weight: 500; }
 .pitch-step:hover { transform: scale(1.08); border-color: rgba(240, 205, 137, .72); color: #f4d796; background: rgba(230, 186, 113, .15); }
 .pitch-step:active { transform: scale(.94); }
 .pitch-shortcut { margin-left: auto; color: #71847b; font-size: 6px; white-space: nowrap; }
+.mirror-controls { display: grid; gap: 3px; padding-top: 4px; border-top: 1px solid rgba(192, 207, 183, .1); }
+.mirror-angle-row { display: flex; align-items: center; gap: 3px; }
+.mirror-angle-name, .mirror-key-hint { color: #87958a; font: 6px var(--mono); letter-spacing: .06em; white-space: nowrap; }
+.mirror-angle-name { width: 28px; }
+.mirror-angle-row output { min-width: 30px; color: #d7d4be; font: 8px var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+.mirror-step { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1px solid rgba(220, 199, 151, .25); border-radius: 2px; color: #d7c390; background: rgba(230, 186, 113, .05); font: 11px/1 var(--sans); cursor: pointer; transition: background .18s, border-color .18s, color .18s; }
+.mirror-step:hover { border-color: rgba(240, 205, 137, .7); color: #f4d796; background: rgba(230, 186, 113, .14); }
+.mirror-key-hint { margin-left: auto; color: #71847b; }
 .alignment-status { display: block; padding-top: 5px; border-top: 1px solid rgba(192, 207, 183, .1); color: #84948a; font-size: 6px; }
 .alignment-status.is-active { color: #b6e2cb; text-shadow: 0 0 9px rgba(121, 218, 183, .42); }
 .canvas-coordinate, .canvas-caption { position: absolute; z-index: 2; color: rgba(201, 214, 194, .59); font-size: 8px; pointer-events: none; }
@@ -385,6 +393,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .pitch-dial { gap: 5px; }
   .pitch-dial output { font-size: 14px; }
   .pitch-shortcut, .alignment-status { font-size: 5.5px; }
+  .mirror-angle-name, .mirror-key-hint { font-size: 5.5px; }
+  .mirror-angle-row output { font-size: 7px; }
   .overlay-card { padding: 19px 18px 17px; }
   .overlay-card h2 { font-size: 25px; }
   .overlay-copy { margin: 8px auto 14px; font-size: 11px; }

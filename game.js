@@ -8,6 +8,11 @@
   const pitchDownButton = document.querySelector("#pitch-down");
   const pitchUpButton = document.querySelector("#pitch-up");
   const alignmentStatus = document.querySelector("#alignment-status");
+  const mirrorAngleDisplays = [
+    document.querySelector("#mirror-a-display"),
+    document.querySelector("#mirror-b-display")
+  ];
+  const mirrorAngleButtons = document.querySelectorAll("[data-mirror-adjust]");
   const mainMenu = document.querySelector("#main-menu");
   const pageShell = document.querySelector(".page-shell");
   const menuPlayButton = document.querySelector("#menu-play-button");
@@ -51,6 +56,7 @@
   let destination = null;
   let safeLane = null;
   let pitchAngle = 180;
+  const mirrorAngles = [-22, 28];
   let alignmentArmed = true;
   let wakeTimer = 0;
   let collected = 0;
@@ -112,35 +118,67 @@
     pitchDisplay.textContent = `${String(Math.round(pitchAngle)).padStart(3, "0")}°`;
   }
 
+  function updateMirrorDisplays() {
+    mirrorAngleDisplays.forEach((display, index) => {
+      display.textContent = `${mirrorAngles[index] > 0 ? "+" : ""}${mirrorAngles[index]}°`;
+    });
+  }
+
+  function playTuningFeedback() {
+    const alignment = getSextantAlignment(elapsed);
+    updateAlignmentStatus(alignment);
+    if (alignment.aligned) {
+      playTone(523.25, .18, .07, "sine");
+    } else {
+      playTone(196 + Math.min(alignment.error, 90) * 1.15, .12, .035, "triangle");
+    }
+  }
+
   function adjustPitch(amount) {
     if (state !== "running") return;
     pitchAngle = normalizeDegrees(pitchAngle + amount);
     alignmentArmed = true;
     updatePitchDisplay();
-    playTone(220 * Math.pow(2, pitchAngle / 180), .11, .035, "triangle");
+    playTuningFeedback();
+  }
+
+  function adjustMirror(index, amount) {
+    if (state !== "running") return;
+    const nextAngle = Math.max(-60, Math.min(60, mirrorAngles[index] + amount));
+    if (nextAngle === mirrorAngles[index]) return;
+    mirrorAngles[index] = nextAngle;
+    alignmentArmed = true;
+    updateMirrorDisplays();
+    playTuningFeedback();
   }
 
   function getSextantAlignment(time) {
     const firstMirror = {
       x: WORLD.width * .3,
-      y: height * .32,
-      angle: -.38 + Math.sin(time * .39) * .22
+      y: height * .48,
+      angle: mirrorAngles[0] * Math.PI / 180 + Math.sin(time * .24) * .1
     };
     const secondMirror = {
       x: WORLD.width * .7,
-      y: height * .32,
-      angle: .48 + Math.sin(time * .34 + 1.4) * .2
+      y: height * .48,
+      angle: mirrorAngles[1] * Math.PI / 180 + Math.sin(time * .2 + 1.4) * .09
     };
     const target = notes.find((note) => !note.collected) || { x: WORLD.width * .5, y: height * .82 };
     const targetBearing = Math.atan2(target.y - secondMirror.y, target.x - secondMirror.x);
     const requiredPitch = normalizeDegrees((targetBearing - 2 * (secondMirror.angle - firstMirror.angle)) * 180 / Math.PI);
     const difference = ((pitchAngle - requiredPitch + 540) % 360) - 180;
+    const beamBearing = targetBearing + difference * Math.PI / 180;
+    const targetDistance = Math.hypot(target.x - secondMirror.x, target.y - secondMirror.y);
     return {
       firstMirror,
       secondMirror,
       target,
       requiredPitch,
       error: Math.abs(difference),
+      beamTip: {
+        x: secondMirror.x + Math.cos(beamBearing) * targetDistance,
+        y: secondMirror.y + Math.sin(beamBearing) * targetDistance
+      },
       aligned: Math.abs(difference) <= 5
     };
   }
@@ -698,7 +736,7 @@
     context.beginPath();
     context.moveTo(first.x, first.y);
     context.lineTo(second.x, second.y);
-    context.lineTo(target.x, target.y);
+    context.lineTo(alignment.beamTip.x, alignment.beamTip.y);
     context.stroke();
     context.setLineDash([3, 7]);
     context.strokeStyle = `rgba(${beamColor}, ${.18 + glow * .27})`;
@@ -707,7 +745,7 @@
     context.beginPath();
     context.moveTo(first.x, first.y);
     context.lineTo(second.x, second.y);
-    context.lineTo(target.x, target.y);
+    context.lineTo(alignment.beamTip.x, alignment.beamTip.y);
     context.stroke();
     context.setLineDash([]);
 
@@ -751,6 +789,16 @@
     context.beginPath();
     context.arc(target.x, target.y, 11 + Math.sin(time * 2.8) * 1.4, 0, Math.PI * 2);
     context.stroke();
+    if (!alignment.aligned) {
+      context.strokeStyle = "rgba(240, 151, 117, .9)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(alignment.beamTip.x - 4, alignment.beamTip.y - 4);
+      context.lineTo(alignment.beamTip.x + 4, alignment.beamTip.y + 4);
+      context.moveTo(alignment.beamTip.x + 4, alignment.beamTip.y - 4);
+      context.lineTo(alignment.beamTip.x - 4, alignment.beamTip.y + 4);
+      context.stroke();
+    }
     context.restore();
   }
 
@@ -1033,6 +1081,14 @@
       if (!event.repeat) adjustPitch(key === "q" ? -2 : 2);
       return;
     }
+    if (key === "z" || key === "x" || key === "n" || key === "m") {
+      if (!event.repeat) {
+        const mirror = key === "z" || key === "x" ? 0 : 1;
+        const amount = key === "z" || key === "n" ? -2 : 2;
+        adjustMirror(mirror, amount);
+      }
+      return;
+    }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) keys.add(key);
     if ((key === "enter" || key === " ") && state !== "running" && mainMenu.hidden) startVoyage();
   }
@@ -1083,6 +1139,11 @@
   }, { passive: false });
   pitchDownButton.addEventListener("click", () => adjustPitch(-2));
   pitchUpButton.addEventListener("click", () => adjustPitch(2));
+  mirrorAngleButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      adjustMirror(Number(button.dataset.mirror), Number(button.dataset.mirrorAdjust));
+    });
+  });
   menuPlayButton.addEventListener("click", beginMenuVoyage);
   instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
   instructionsCloseButton.addEventListener("click", () => instructionsDialog.close());
@@ -1111,6 +1172,7 @@
   createStars();
   syncSoundButtons();
   updatePitchDisplay();
+  updateMirrorDisplays();
   setOverlay("ready");
   resizeCanvas();
   updateAlignmentStatus(getSextantAlignment(elapsed));
