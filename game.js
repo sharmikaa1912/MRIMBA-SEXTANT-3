@@ -8,6 +8,11 @@
   const pitchDownButton = document.querySelector("#pitch-down");
   const pitchUpButton = document.querySelector("#pitch-up");
   const alignmentStatus = document.querySelector("#alignment-status");
+  const alignmentProgress = document.querySelector("#alignment-progress");
+  const alignmentProgressFill = document.querySelector("#alignment-progress-fill");
+  const objectiveStatusLabel = document.querySelector("#objective-status");
+  const noteProgress = document.querySelector("#note-progress");
+  const notePips = document.querySelectorAll(".note-pips i");
   const mirrorAngleDisplays = [
     document.querySelector("#mirror-a-display"),
     document.querySelector("#mirror-b-display")
@@ -35,6 +40,8 @@
   const statusLabel = document.querySelector("#voyage-status");
   const noteCountLabel = document.querySelector("#note-count");
   const lanternCountLabel = document.querySelector("#lantern-count");
+  const playerStatusLabel = document.querySelector("#player-status");
+  const playerStatusDetail = document.querySelector("#player-status-detail");
   const toast = document.querySelector("#game-toast");
   const mobileControls = document.querySelector("#mobile-controls");
 
@@ -197,8 +204,65 @@
       pointToSegmentDistance(point, safeLane.startX, safeLane.startY, safeLane.endX, safeLane.endY) <= safeLane.width + radius;
   }
 
+  function setPlayerStatus(status, detail, mood) {
+    if (playerStatusLabel.textContent !== status) playerStatusLabel.textContent = status;
+    if (playerStatusDetail.textContent !== detail) playerStatusDetail.textContent = detail;
+    playerStatusLabel.dataset.state = mood;
+  }
+
+  function updatePlayerStatus() {
+    if (state !== "running") return;
+    if (player.invulnerable > 0) {
+      setPlayerStatus("STEADYING", "Course cleared · steer clear", "recovering");
+      return;
+    }
+    if (isInsideSafeLane(player, player.radius)) {
+      setPlayerStatus("SAFE LANE", "Protected while inside the green beam", "safe");
+      return;
+    }
+    const nearShoal = shoals.some((shoalDefinition) => {
+      const shoal = getShoalPosition(shoalDefinition, elapsed);
+      return Math.hypot(player.x - shoal.x, player.y - shoal.y) < shoal.radius * 2.3 + player.radius;
+    });
+    if (nearShoal) {
+      setPlayerStatus("SHOAL NEARBY", "Turn away or align the mirrors", "warning");
+      return;
+    }
+    setPlayerStatus("SAILING", "Follow the gold pointer", "calm");
+  }
+
+  function updateNoteProgress() {
+    noteCountLabel.textContent = `${collected}/${NOTE_TOTAL}`;
+    noteProgress.setAttribute("aria-valuenow", String(collected));
+    noteProgress.setAttribute("aria-valuetext", `${collected} of ${NOTE_TOTAL} notes found`);
+    notePips.forEach((pip, index) => pip.classList.toggle("is-found", index < collected));
+    if (collected === NOTE_TOTAL) {
+      objectiveStatusLabel.textContent = "Both notes brought home";
+    } else if (collected > 0) {
+      objectiveStatusLabel.textContent = "Find the final resonant note";
+    } else {
+      objectiveStatusLabel.textContent = "Gather both resonant notes";
+    }
+  }
+
   function updateAlignmentStatus(alignment) {
-    if (safeLane && elapsed < safeLane.expiresAt) {
+    const safeLaneOpen = safeLane && elapsed < safeLane.expiresAt;
+    const progress = safeLaneOpen
+      ? 100
+      : Math.round(Math.max(0, Math.min(1, (45 - alignment.error) / 40)) * 100);
+    const progressValue = String(progress);
+    const progressText = safeLaneOpen ? "Safe lane open · fully aligned" : `${progress}% toward mirror lock`;
+    if (alignmentProgress.getAttribute("aria-valuenow") !== progressValue) {
+      alignmentProgress.setAttribute("aria-valuenow", progressValue);
+    }
+    if (alignmentProgress.getAttribute("aria-valuetext") !== progressText) {
+      alignmentProgress.setAttribute("aria-valuetext", progressText);
+    }
+    const width = `${progress}%`;
+    if (alignmentProgressFill.style.width !== width) alignmentProgressFill.style.width = width;
+    alignmentProgress.classList.toggle("is-active", Boolean(safeLaneOpen || alignment.aligned));
+
+    if (safeLaneOpen) {
       alignmentStatus.textContent = `SAFE LANE · ${Math.max(0, safeLane.expiresAt - elapsed).toFixed(1)}s`;
       alignmentStatus.classList.add("is-active");
       return;
@@ -346,6 +410,18 @@
     startLabel.textContent = content.button;
     overlayHint.textContent = content.hint;
     statusLabel.textContent = content.status;
+    overlay.dataset.state = type;
+    if (type === "ready") {
+      updateNoteProgress();
+      setPlayerStatus("READY TO SAIL", "Find both notes and keep clear of shoals", "ready");
+    } else if (type === "paused") {
+      setPlayerStatus("PAUSED", "Voyage on hold", "paused");
+    } else if (type === "won") {
+      setPlayerStatus("HOME SAFE", "Both notes brought home", "complete");
+    } else if (type === "lost") {
+      setPlayerStatus("BACK ON SHORE", "Try again when you are ready", "lost");
+      objectiveStatusLabel.textContent = "Voyage ended · try another chart";
+    }
     overlay.classList.remove("is-hidden");
   }
 
@@ -356,6 +432,7 @@
       overlay.classList.add("is-hidden");
       pauseButton.setAttribute("aria-label", "Pause voyage");
       statusLabel.textContent = "The First Resonance";
+      setPlayerStatus("SAILING", "Follow the gold pointer", "calm");
       lastFrame = performance.now();
       mobileControls.classList.add("is-active");
       return;
@@ -375,7 +452,7 @@
     player.heading = -.12;
     player.invulnerable = 0;
     createNotes();
-    noteCountLabel.textContent = `0/${NOTE_TOTAL}`;
+    updateNoteProgress();
     lanternCountLabel.textContent = String(lives);
     state = "running";
     canvasFrame.classList.add("is-playing");
@@ -383,6 +460,7 @@
     pauseButton.disabled = false;
     pauseButton.setAttribute("aria-label", "Pause voyage");
     statusLabel.textContent = "The First Resonance";
+    setPlayerStatus("SAILING", "Follow the gold pointer", "calm");
     mobileControls.classList.add("is-active");
     getAudioContext();
     showToast("Level 1 · follow both golden nodes");
@@ -517,8 +595,13 @@
           pushLength = Math.hypot(pushX, pushY) || 1;
           if (pushX === 0 && pushY === 0) pushX = 1;
         }
-        player.vx = pushX / pushLength * 110;
-        player.vy = pushY / pushLength * 110;
+        const pushDirectionX = pushX / pushLength;
+        const pushDirectionY = pushY / pushLength;
+        const safeDistance = player.radius + shoal.radius * .65 + 18;
+        player.x = Math.max(25, Math.min(WORLD.width - 25, shoal.x + pushDirectionX * safeDistance));
+        player.y = Math.max(31, Math.min(height - 31, shoal.y + pushDirectionY * safeDistance));
+        player.vx = pushDirectionX * 110;
+        player.vy = pushDirectionY * 110;
         playTone(155, .32, .11, "triangle");
         createBurst(player.x, player.y, "#d28f73", 11);
         showToast(lives > 0 ? `A shoal drifted close · ${lives} lantern${lives === 1 ? "" : "s"} left` : "The shoals carried you home");
@@ -526,6 +609,7 @@
         break;
       }
     }
+    updatePlayerStatus();
 
     particles = particles.filter((particle) => particle.life > 0);
     for (const particle of particles) {
@@ -538,7 +622,7 @@
   function collectNote(note) {
     note.collected = true;
     collected += 1;
-    noteCountLabel.textContent = `${collected}/${NOTE_TOTAL}`;
+    updateNoteProgress();
     playTone(note.frequency, .8, .14, "sine");
     playTone(note.frequency * 2.01, .42, .035, "triangle");
     createBurst(note.x, note.y, note.color, 16);

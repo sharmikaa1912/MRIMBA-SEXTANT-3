@@ -176,6 +176,9 @@
                 </div>
               </div>
               <span class="alignment-status" id="alignment-status">ALIGN MIRROR BEAMS</span>
+              <div class="alignment-progress" id="alignment-progress" role="progressbar" aria-label="Mirror alignment progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 percent toward mirror lock">
+                <span class="alignment-progress-fill" id="alignment-progress-fill"></span>
+              </div>
             </div>
             <div class="canvas-coordinate" aria-hidden="true">N 12° 04' &nbsp; · &nbsp; E 61° 18'</div>
             <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> CLICK / TAP TO CHART <span class="caption-separator">·</span> Q / E PITCH <span class="caption-separator">·</span> Z / X NODE A <span class="caption-separator">·</span> N / M NODE B</div>
@@ -183,7 +186,7 @@
               <div class="overlay-card">
                 <span class="overlay-symbol" id="overlay-symbol" aria-hidden="true">✳</span>
                 <p class="overlay-kicker" id="overlay-kicker">THE NIGHT IS YOURS</p>
-                <h2 id="overlay-title">The First Resonance</h2>
+                <h2 id="overlay-title" aria-live="polite">The First Resonance</h2>
                 <p class="overlay-copy" id="overlay-copy">A calm first chart: follow the two golden nodes, tune the mirrors, and gather both notes.</p>
                 <button class="primary-button" id="start-button" type="button">
                   <span id="start-label">Begin the voyage</span>
@@ -195,9 +198,34 @@
             <div class="toast" id="game-toast" aria-live="polite"></div>
           </div>
 
-          <div class="game-footer">
-            <div class="footer-tip"><span class="key-hint">W</span><span class="key-hint">A</span><span class="key-hint">S</span><span class="key-hint">D</span><span class="tip-divider">or</span><span class="key-hint wide-key">← ↑ ↓ →</span><span class="tip-copy">to steer</span></div>
-            <div class="objective" aria-label="Level 1 progress"><span class="objective-mark">✳</span> <strong id="note-count">0/2</strong> <span class="notes-label">NOTES</span> <span class="objective-divider">·</span> <strong id="lantern-count">3</strong> <span class="lantern-label">LIGHTS</span></div>
+          <div class="game-footer" aria-label="Voyage HUD">
+            <div class="hud-summary">
+              <section class="hud-block hud-objective" aria-label="Level objective">
+                <span class="hud-label">LEVEL OBJECTIVE</span>
+                <div class="hud-objective-row">
+                  <strong class="hud-objective-copy" id="objective-status">Gather both resonant notes</strong>
+                  <div class="note-progress" id="note-progress" role="progressbar" aria-live="polite" aria-label="Resonant notes gathered" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="0 of 2 notes found">
+                    <span class="note-pips" aria-hidden="true"><i></i><i></i></span>
+                    <span class="note-count" id="note-count" aria-hidden="true">0/2</span>
+                  </div>
+                </div>
+              </section>
+              <section class="hud-block hud-player" aria-label="Player status">
+                <span class="hud-label">VESSEL STATUS</span>
+                <strong class="player-status" id="player-status" role="status" aria-live="polite" data-state="ready">READY TO SAIL</strong>
+                <span class="hud-detail" id="player-status-detail">Follow the gold pointer</span>
+              </section>
+              <section class="hud-block hud-lanterns" aria-label="Lanterns remaining">
+                <span class="hud-label">LIGHTS</span>
+                <div class="lantern-count" role="status" aria-live="polite"><span aria-hidden="true">✦</span><strong id="lantern-count">3</strong><span>REMAIN</span></div>
+                <span class="hud-detail">Each shoal hit costs one</span>
+              </section>
+            </div>
+            <div class="footer-tip" aria-label="Quick controls">
+              <span><strong>STEER</strong> WASD / arrows</span>
+              <span><strong>CHART</strong> click or tap water</span>
+              <span><strong>TUNE</strong> Q/E pitch · Z/X A · N/M B</span>
+            </div>
           </div>
         </div>
 
