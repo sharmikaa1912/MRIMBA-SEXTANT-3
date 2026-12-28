@@ -4,6 +4,8 @@ The first beginner-friendly voyage is a single-screen amphitheater: tune two con
 
 The golden horizon mirrors rotate gently above animated night water. A forgiving alignment window opens an 8.5-second safe lane, and three lanterns give you room to learn.
 
+Acoustic dampeners remain inactive in this level; collected notes and alignment cues play without attenuation.
+
 ## Play
 
 Open `index.html` in a modern browser. No build step or external packages are required. For local development, serve this folder with any static file server.
@@ -19,7 +21,7 @@ Open `index.html` in a modern browser. No build step or external packages are re
 - **Touch:** On-screen directional pad on narrow screens
 - **Sound:** Toggle with the speaker button
 
-Tune the pitch and both mirror angles until the beams meet the next note. Misalignment shows a warm-colored miss marker and plays a soft low tone; a green lock chimes and opens the temporary safe lane. Shoals only spare the boat while it is inside that lane. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
+Tune the pitch and both mirror angles until the beams meet the next note. Misalignment shows a warm-colored miss marker and plays a soft low tone; a green lock chimes and opens the temporary safe lane. Shoal warning rings brighten coral when you are close and unprotected, and mint when the lane shields you. Outside the lane, a shoal collision costs one lantern, cancels your course, and gently pushes the boat clear. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
 
 ## Files
 

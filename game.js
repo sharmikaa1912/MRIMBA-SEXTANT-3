@@ -506,8 +506,19 @@
         lives -= 1;
         lanternCountLabel.textContent = String(lives);
         player.invulnerable = 1.35;
-        player.vx = (player.x - shoal.x) * 1.8;
-        player.vy = (player.y - shoal.y) * 1.8;
+        keys.clear();
+        destination = null;
+        let pushX = player.x - shoal.x;
+        let pushY = player.y - shoal.y;
+        let pushLength = Math.hypot(pushX, pushY);
+        if (pushLength < .001) {
+          pushX = -player.vx;
+          pushY = -player.vy;
+          pushLength = Math.hypot(pushX, pushY) || 1;
+          if (pushX === 0 && pushY === 0) pushX = 1;
+        }
+        player.vx = pushX / pushLength * 110;
+        player.vy = pushY / pushLength * 110;
         playTone(155, .32, .11, "triangle");
         createBurst(player.x, player.y, "#d28f73", 11);
         showToast(lives > 0 ? `A shoal drifted close · ${lives} lantern${lives === 1 ? "" : "s"} left` : "The shoals carried you home");
@@ -828,11 +839,15 @@
   function drawShoals(time) {
     for (let index = 0; index < shoals.length; index += 1) {
       const shoal = getShoalPosition(shoals[index], elapsed);
+      const distanceToPlayer = Math.hypot(player.x - shoal.x, player.y - shoal.y);
+      const nearShoal = distanceToPlayer < shoal.radius * 2.3 + player.radius;
+      const safeCrossing = nearShoal && isInsideSafeLane(player, player.radius);
+      const indicatorColor = safeCrossing ? "169, 227, 206" : nearShoal ? "240, 151, 117" : "246, 202, 125";
       const pulse = .9 + Math.sin(time * 2 + index) * .1;
       const glow = context.createRadialGradient(shoal.x, shoal.y, 2, shoal.x, shoal.y, shoal.radius * 2.7);
-      glow.addColorStop(0, "rgba(226, 180, 103, .2)");
-      glow.addColorStop(.55, "rgba(226, 180, 103, .08)");
-      glow.addColorStop(1, "rgba(226, 180, 103, 0)");
+      glow.addColorStop(0, `rgba(${indicatorColor}, ${nearShoal ? .24 : .2})`);
+      glow.addColorStop(.55, `rgba(${indicatorColor}, ${nearShoal ? .11 : .08})`);
+      glow.addColorStop(1, `rgba(${indicatorColor}, 0)`);
       context.fillStyle = glow;
       context.beginPath();
       context.arc(shoal.x, shoal.y, shoal.radius * 2.7, 0, Math.PI * 2);
@@ -841,8 +856,8 @@
       context.save();
       context.setLineDash([7, 6]);
       context.lineDashOffset = -time * 7;
-      context.strokeStyle = `rgba(246, 202, 125, ${.62 * pulse})`;
-      context.lineWidth = 1.7;
+      context.strokeStyle = `rgba(${indicatorColor}, ${(nearShoal ? .88 : .62) * pulse})`;
+      context.lineWidth = nearShoal ? 2.2 : 1.7;
       context.beginPath();
       context.ellipse(shoal.x, shoal.y, shoal.radius * 2.05, shoal.radius * 1.45, Math.sin(time * .4 + index) * .08, 0, Math.PI * 2);
       context.stroke();
@@ -874,10 +889,10 @@
 
       context.fillStyle = "rgba(8, 25, 30, .84)";
       context.fillRect(shoal.x - 58, shoal.y - shoal.radius * 1.75 - 25, 116, 24);
-      context.strokeStyle = "rgba(246, 202, 125, .64)";
+      context.strokeStyle = `rgba(${indicatorColor}, ${nearShoal ? .9 : .64})`;
       context.lineWidth = 1;
       context.strokeRect(shoal.x - 58, shoal.y - shoal.radius * 1.75 - 25, 116, 24);
-      context.fillStyle = "#ffe0a2";
+      context.fillStyle = safeCrossing ? "#c0f1df" : nearShoal ? "#ffc2ae" : "#ffe0a2";
       context.font = "bold 18px monospace";
       context.textAlign = "center";
       context.fillText(`SHOAL 0${index + 1}`, shoal.x, shoal.y - shoal.radius * 1.75 - 8);
