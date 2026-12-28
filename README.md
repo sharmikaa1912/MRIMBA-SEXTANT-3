@@ -2,7 +2,7 @@
 
 A small, responsive canvas game about sailing a night sea by starlight. Collect seven glowing notes, listen to their marimba tones, and avoid the reefs.
 
-The opening menu features an animated marimba-inspired scene, a playable voyage, sound controls, and an instructions dialog.
+The opening menu features a layered golden percussion amphitheater above animated night water, with glowing stage lights, marimba bars, drifting notes, and an instructions dialog.
 
 ## Play
 

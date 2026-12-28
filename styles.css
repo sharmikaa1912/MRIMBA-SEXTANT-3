@@ -47,16 +47,52 @@ body.menu-open { overflow: hidden; }
 .menu-backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 73% 49%, rgba(35, 83, 78, .35), transparent 34rem), radial-gradient(ellipse at 10% 12%, rgba(111, 92, 54, .12), transparent 31rem), linear-gradient(115deg, #091b20 0%, #0b2228 52%, #07171d 100%); }
 .menu-backdrop::before { position: absolute; inset: 0; content: ""; opacity: .57; background-image: radial-gradient(1px 1px at 8% 18%, #d7d1ad 98%, transparent), radial-gradient(1px 1px at 21% 76%, #a8c4b8 98%, transparent), radial-gradient(1.5px 1.5px at 37% 34%, #e2d7b1 98%, transparent), radial-gradient(1px 1px at 52% 12%, #d7d1ad 98%, transparent), radial-gradient(1px 1px at 69% 81%, #bed3c2 98%, transparent), radial-gradient(1.5px 1.5px at 88% 26%, #e2d7b1 98%, transparent), radial-gradient(1px 1px at 94% 63%, #a8c4b8 98%, transparent); background-size: 390px 290px; animation: menu-stars-drift 32s linear infinite; }
 .menu-backdrop::after { position: absolute; right: -9%; bottom: -34%; left: -9%; height: 66%; border: 1px solid rgba(192, 207, 183, .09); border-radius: 50% 50% 0 0 / 11% 11% 0 0; content: ""; box-shadow: 0 -18px 0 -17px rgba(192, 207, 183, .1), 0 -44px 0 -43px rgba(192, 207, 183, .08), 0 -78px 0 -77px rgba(192, 207, 183, .06); }
-.menu-stars { position: absolute; inset: 0; opacity: .18; background: linear-gradient(168deg, transparent 56%, rgba(100, 145, 131, .13) 56.15%, transparent 56.35%), linear-gradient(172deg, transparent 68%, rgba(100, 145, 131, .12) 68.15%, transparent 68.35%); }
-.menu-orbit { position: absolute; top: 50%; left: 73%; width: min(57vw, 720px); aspect-ratio: 1; border: 1px solid rgba(198, 187, 143, .095); border-radius: 50%; transform: translate(-50%, -50%); }
+.menu-stars { position: absolute; z-index: 0; inset: 0; opacity: .18; background: linear-gradient(168deg, transparent 56%, rgba(100, 145, 131, .13) 56.15%, transparent 56.35%), linear-gradient(172deg, transparent 68%, rgba(100, 145, 131, .12) 68.15%, transparent 68.35%); }
+.menu-orbit { position: absolute; z-index: 0; top: 50%; left: 73%; width: min(57vw, 720px); aspect-ratio: 1; border: 1px solid rgba(198, 187, 143, .095); border-radius: 50%; transform: translate(-50%, -50%); }
 .menu-orbit::before, .menu-orbit::after { position: absolute; inset: 9%; border: 1px solid rgba(198, 187, 143, .075); border-radius: inherit; content: ""; }
 .menu-orbit::after { inset: 22%; border-color: rgba(198, 187, 143, .07); }
 .menu-orbit-two { width: min(39vw, 500px); transform: translate(-50%, -50%) rotate(28deg) scaleY(.43); }
 .menu-orbit-two::before { inset: -18%; }
 .menu-orbit-two::after { display: none; }
-.menu-horizon { position: absolute; right: 0; bottom: 0; left: 0; height: 35%; background: linear-gradient(0deg, rgba(7, 22, 27, .7), transparent); }
 
-.music-stage { position: absolute; top: 50%; right: -5vw; width: min(64vw, 770px); height: min(76vh, 650px); opacity: .9; transform: translateY(-48%); }
+.amphitheater { position: absolute; z-index: 1; top: 3%; right: -6%; width: min(66vw, 950px); height: 93%; opacity: .83; }
+.amphitheater-arch { position: absolute; left: 50%; bottom: 13%; border: 1px solid rgba(225, 187, 113, .46); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 0 25px rgba(220, 174, 95, .14), inset 0 12px 24px -24px rgba(255, 222, 155, .65); transform: translateX(-50%); }
+.theater-arch-outer { width: 98%; height: 90%; border-color: rgba(206, 174, 113, .38); }
+.theater-arch-middle { width: 82%; height: 78%; border-width: 1.5px; border-color: rgba(229, 190, 122, .58); }
+.theater-arch-inner { width: 64%; height: 65%; border-width: 2px; border-color: rgba(236, 201, 140, .72); box-shadow: 0 0 30px rgba(239, 191, 102, .2), inset 0 10px 24px -23px rgba(255, 225, 160, .9); }
+.amphitheater-pillars { position: absolute; right: 2%; bottom: 12%; left: 2%; height: 74%; }
+.amphitheater-pillars span { position: absolute; bottom: 0; width: 2px; background: linear-gradient(0deg, rgba(213, 171, 98, .13), rgba(235, 198, 128, .82) 82%, rgba(255, 224, 159, .9)); box-shadow: 0 0 9px rgba(233, 190, 113, .35); }
+.amphitheater-pillars span::before, .amphitheater-pillars span::after { position: absolute; left: 50%; width: 8px; height: 2px; content: ""; background: #d7b574; box-shadow: 0 0 9px rgba(233, 190, 113, .55); transform: translateX(-50%); }
+.amphitheater-pillars span::before { top: 0; }
+.amphitheater-pillars span::after { bottom: 0; width: 12px; opacity: .6; }
+.amphitheater-pillars span:nth-child(1) { left: 1%; height: 45%; opacity: .45; }
+.amphitheater-pillars span:nth-child(2) { left: 12%; height: 59%; }
+.amphitheater-pillars span:nth-child(3) { left: 23%; height: 70%; }
+.amphitheater-pillars span:nth-child(4) { left: 34%; height: 79%; }
+.amphitheater-pillars span:nth-child(5) { left: 50%; height: 84%; }
+.amphitheater-pillars span:nth-child(6) { left: 66%; height: 79%; }
+.amphitheater-pillars span:nth-child(7) { left: 77%; height: 70%; }
+.amphitheater-pillars span:nth-child(8) { left: 88%; height: 59%; }
+.amphitheater-pillars span:nth-child(9) { left: 99%; height: 45%; opacity: .45; }
+.amphitheater-bowl { position: absolute; right: 0; bottom: 3%; left: 0; height: 42%; border: 1px solid rgba(221, 185, 122, .38); border-bottom: 0; border-radius: 50% 50% 0 0 / 90% 90% 0 0; background: linear-gradient(180deg, rgba(211, 176, 112, .065), transparent 60%); box-shadow: 0 -10px 0 -9px rgba(225, 190, 125, .24), 0 -24px 0 -23px rgba(225, 190, 125, .18), 0 -43px 0 -42px rgba(225, 190, 125, .12); }
+.amphitheater-bowl::before, .amphitheater-bowl::after { position: absolute; border-top: 1px solid rgba(225, 190, 125, .3); border-radius: 50% 50% 0 0 / 90% 90% 0 0; content: ""; }
+.amphitheater-bowl::before { top: 24%; right: 7%; left: 7%; height: 76%; }
+.amphitheater-bowl::after { top: 48%; right: 16%; left: 16%; height: 52%; border-color: rgba(237, 199, 130, .34); }
+.stage-lights { position: absolute; z-index: 2; top: 7%; right: 0; width: min(64vw, 900px); height: 77%; pointer-events: none; }
+.stage-lights span { position: absolute; top: 0; width: 24%; height: 100%; background: linear-gradient(180deg, rgba(245, 204, 129, .13), rgba(224, 183, 109, .025) 60%, transparent); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); filter: blur(13px); transform-origin: 50% 0; animation: stage-glow 7s ease-in-out infinite; }
+.stage-lights span:nth-child(1) { left: 12%; animation-delay: -2.4s; }
+.stage-lights span:nth-child(2) { left: 39%; width: 29%; opacity: .72; animation-delay: -5.2s; }
+.stage-lights span:nth-child(3) { right: 9%; width: 20%; opacity: .65; animation-delay: -1s; }
+.menu-horizon { position: absolute; z-index: 4; right: 0; bottom: 0; left: 0; height: 35%; background: linear-gradient(0deg, rgba(7, 22, 27, .71), rgba(7, 22, 27, .17) 49%, transparent); }
+.ocean-surface { position: absolute; z-index: 5; right: -9%; bottom: 0; left: -9%; height: 31%; overflow: hidden; background: linear-gradient(180deg, rgba(12, 39, 43, .23), rgba(4, 17, 22, .82)); }
+.ocean-surface::before { position: absolute; inset: 0; content: ""; background: repeating-linear-gradient(174deg, transparent 0 12px, rgba(145, 186, 168, .13) 12.5px 13px, transparent 13.5px 27px); opacity: .48; animation: ocean-current 17s linear infinite; }
+.ocean-surface::after { position: absolute; top: 17%; left: -43%; width: 42%; height: 1px; content: ""; background: linear-gradient(90deg, transparent, rgba(255, 221, 154, .7), rgba(175, 211, 187, .25), transparent); box-shadow: 0 5px 19px rgba(230, 186, 113, .31); animation: water-glimmer 9s ease-in-out infinite; }
+.ocean-ripples { position: absolute; right: -10%; left: -10%; height: 54%; background-repeat: repeat; }
+.ocean-ripples-back { top: 4%; background-image: repeating-linear-gradient(177deg, transparent 0 17px, rgba(152, 191, 174, .16) 17.5px 18px, transparent 18.5px 38px); background-size: 100% 76px; opacity: .46; animation: ocean-current 21s linear infinite; }
+.ocean-ripples-front { top: 43%; background-image: repeating-linear-gradient(172deg, transparent 0 13px, rgba(123, 167, 156, .17) 13.5px 14px, transparent 14.5px 31px); background-size: 100% 62px; opacity: .38; animation: ocean-current 15s linear infinite reverse; }
+.ocean-reflection { position: absolute; top: -25%; left: 59%; width: 8%; height: 150%; background: linear-gradient(180deg, rgba(247, 204, 126, .28), rgba(234, 188, 111, .055) 63%, transparent); clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%); filter: blur(11px); animation: reflection-shimmer 5s ease-in-out infinite; }
+
+.music-stage { position: absolute; z-index: 3; top: 50%; right: -5vw; width: min(64vw, 770px); height: min(76vh, 650px); opacity: .9; transform: translateY(-48%); }
 .music-staff { position: absolute; inset: 0; display: grid; place-items: center; }
 .music-staff::before { position: absolute; inset: 14% 7%; border: 1px solid rgba(214, 200, 154, .08); border-radius: 50%; content: ""; transform: rotate(-24deg) scaleY(.64); }
 .music-staff::after { position: absolute; inset: 20% 12%; border: 1px solid rgba(214, 200, 154, .09); border-radius: 50%; content: ""; transform: rotate(25deg) scaleY(.48); }
@@ -142,6 +178,10 @@ body.menu-open { overflow: hidden; }
 @keyframes menu-stars-drift { to { background-position: 390px 290px; } }
 @keyframes marimba-breathe { 0%, 100% { filter: brightness(.82); transform: scaleY(.78) translateY(3px); } 50% { filter: brightness(1.16); transform: scaleY(1) translateY(-4px); } }
 @keyframes note-float { 0%, 100% { opacity: .56; transform: translate3d(0, 8px, 0) rotate(-8deg); } 50% { opacity: 1; transform: translate3d(5px, -13px, 0) rotate(7deg); } }
+@keyframes stage-glow { 0%, 100% { opacity: .38; transform: scaleX(.82); } 50% { opacity: .83; transform: scaleX(1.08); } }
+@keyframes ocean-current { to { background-position: 260px 100px; } }
+@keyframes water-glimmer { 0% { left: -43%; opacity: 0; } 14% { opacity: .85; } 68% { left: 116%; opacity: .58; } 100% { left: 116%; opacity: 0; } }
+@keyframes reflection-shimmer { 0%, 100% { opacity: .38; filter: blur(13px); } 50% { opacity: .83; filter: blur(8px); } }
 @keyframes menu-arrive { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes dialog-arrive { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
@@ -272,6 +312,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .menu-secondary { min-height: 43px; }
   .menu-footer { font-size: 6px; }
   .music-stage { top: auto; right: -7%; bottom: 1%; width: 112vw; height: 43vh; min-height: 245px; opacity: .46; transform: none; }
+  .amphitheater { top: 29%; right: -53%; width: 120vw; height: 62%; opacity: .42; }
+  .amphitheater-pillars { opacity: .7; }
+  .stage-lights { top: 36%; right: -25%; width: 98vw; height: 52%; opacity: .55; }
+  .ocean-surface { height: 30%; }
   .menu-orbit { top: 71%; left: 73%; width: 91vw; }
   .menu-orbit-two { width: 62vw; }
   .marimba-board { gap: 8px; }
