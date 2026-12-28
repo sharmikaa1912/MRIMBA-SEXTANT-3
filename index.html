@@ -100,8 +100,8 @@
         <h2 id="instructions-title">The art of<br>finding your way.</h2>
         <div class="instruction-list">
           <div class="instruction-item"><span>01</span><div><strong>Steer or chart a course</strong><p>Use W A S D or the arrow keys to steer. Click or tap the water to set a destination.</p></div></div>
-          <div class="instruction-item"><span>02</span><div><strong>Follow the sextant</strong><p>The gold pointer leads to each of the seven notes.</p></div></div>
-          <div class="instruction-item"><span>03</span><div><strong>Mind the weather</strong><p>Gather every note. Three rough encounters send you ashore.</p></div></div>
+          <div class="instruction-item"><span>02</span><div><strong>Tune the mallet-pitch</strong><p>Use Q / E, the pitch buttons, or mouse wheel. Match the rotating mirror beams to open a safe lane.</p></div></div>
+          <div class="instruction-item"><span>03</span><div><strong>Follow the sextant</strong><p>Its gold pointer leads to each note. Stay clear of reefs; three rough encounters send you ashore.</p></div></div>
         </div>
         <button class="dialog-play-button" id="instructions-play-button" type="button">Got it <span aria-hidden="true">↗</span></button>
         <p class="dialog-footnote">SOUND IS OPTIONAL <i aria-hidden="true">✳</i> THE JOURNEY IS YOURS</p>
@@ -151,8 +151,18 @@
           <div class="canvas-frame" id="game-frame">
             <canvas id="game-canvas" aria-label="Night sea game. Click or tap the water to chart a course; collect glowing notes and avoid reefs." role="img"></canvas>
             <div class="canvas-vignette" aria-hidden="true"></div>
+            <div class="sextant-hud" aria-label="Mallet-pitch sextant">
+              <span class="sextant-hud-label">MALLET-PITCH / OCTANT</span>
+              <div class="pitch-dial">
+                <button class="pitch-step" id="pitch-down" type="button" aria-label="Lower sextant pitch">−</button>
+                <output id="pitch-display" aria-label="Sextant pitch">180°</output>
+                <button class="pitch-step" id="pitch-up" type="button" aria-label="Raise sextant pitch">+</button>
+                <span class="pitch-shortcut">Q / E · WHEEL</span>
+              </div>
+              <span class="alignment-status" id="alignment-status">ALIGN MIRROR BEAMS</span>
+            </div>
             <div class="canvas-coordinate" aria-hidden="true">N 12° 04' &nbsp; · &nbsp; E 61° 18'</div>
-            <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> CLICK OR TAP THE WATER TO CHART A COURSE</div>
+            <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> CLICK / TAP TO CHART <span class="caption-separator">·</span> Q / E TO TUNE PITCH</div>
             <div class="game-overlay" id="game-overlay">
               <div class="overlay-card">
                 <span class="overlay-symbol" id="overlay-symbol" aria-hidden="true">✳</span>

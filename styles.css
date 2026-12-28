@@ -234,6 +234,17 @@ h1 em { color: var(--gold); font-weight: 500; }
 #game-canvas { display: block; width: 100%; height: 100%; }
 .canvas-frame.is-playing #game-canvas { cursor: crosshair; touch-action: none; }
 .canvas-vignette { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(5, 23, 29, .2), transparent 30%, transparent 70%, rgba(5, 23, 29, .12)), linear-gradient(0deg, rgba(5, 23, 29, .15), transparent 25%); }
+.sextant-hud { position: absolute; z-index: 2; top: 12px; left: 14px; display: grid; min-width: 154px; gap: 5px; padding: 8px 9px 7px; border: 1px solid rgba(213, 192, 141, .23); border-radius: 3px; background: linear-gradient(135deg, rgba(8, 29, 34, .84), rgba(8, 25, 30, .65)); box-shadow: 0 5px 22px rgba(0, 0, 0, .13); backdrop-filter: blur(7px); }
+.sextant-hud-label, .pitch-shortcut, .alignment-status { font-family: var(--mono); letter-spacing: .08em; }
+.sextant-hud-label { color: #a59c7d; font-size: 7px; }
+.pitch-dial { display: flex; align-items: center; gap: 7px; }
+.pitch-dial output { min-width: 36px; color: #f0d7a4; font: 500 15px var(--serif); font-variant-numeric: tabular-nums; text-align: center; }
+.pitch-step { display: grid; width: 23px; height: 23px; place-items: center; border: 1px solid rgba(220, 199, 151, .3); border-radius: 50%; color: #d7c390; background: rgba(230, 186, 113, .06); font-size: 15px; line-height: 1; cursor: pointer; transition: background .18s, border-color .18s, color .18s, transform .18s; }
+.pitch-step:hover { transform: scale(1.08); border-color: rgba(240, 205, 137, .72); color: #f4d796; background: rgba(230, 186, 113, .15); }
+.pitch-step:active { transform: scale(.94); }
+.pitch-shortcut { margin-left: auto; color: #71847b; font-size: 6px; white-space: nowrap; }
+.alignment-status { display: block; padding-top: 5px; border-top: 1px solid rgba(192, 207, 183, .1); color: #84948a; font-size: 6px; }
+.alignment-status.is-active { color: #b6e2cb; text-shadow: 0 0 9px rgba(121, 218, 183, .42); }
 .canvas-coordinate, .canvas-caption { position: absolute; z-index: 2; color: rgba(201, 214, 194, .59); font-size: 8px; pointer-events: none; }
 .canvas-coordinate { top: 15px; right: 16px; }
 .canvas-caption { bottom: 14px; left: 16px; font-size: 7px; }
@@ -369,6 +380,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .game-toolbar { height: 51px; padding: 0 12px; }
   .canvas-coordinate { top: 11px; right: 10px; font-size: 6px; }
   .canvas-caption { bottom: 10px; left: 10px; font-size: 6px; }
+  .sextant-hud { top: 8px; left: 8px; min-width: 145px; padding: 7px 8px 6px; }
+  .sextant-hud-label { font-size: 6px; }
+  .pitch-dial { gap: 5px; }
+  .pitch-dial output { font-size: 14px; }
+  .pitch-shortcut, .alignment-status { font-size: 5.5px; }
   .overlay-card { padding: 19px 18px 17px; }
   .overlay-card h2 { font-size: 25px; }
   .overlay-copy { margin: 8px auto 14px; font-size: 11px; }

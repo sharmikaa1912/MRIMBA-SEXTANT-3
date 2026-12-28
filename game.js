@@ -4,6 +4,10 @@
   const canvas = document.querySelector("#game-canvas");
   const canvasFrame = document.querySelector("#game-frame");
   const context = canvas.getContext("2d");
+  const pitchDisplay = document.querySelector("#pitch-display");
+  const pitchDownButton = document.querySelector("#pitch-down");
+  const pitchUpButton = document.querySelector("#pitch-up");
+  const alignmentStatus = document.querySelector("#alignment-status");
   const mainMenu = document.querySelector("#main-menu");
   const pageShell = document.querySelector(".page-shell");
   const menuPlayButton = document.querySelector("#menu-play-button");
@@ -48,6 +52,9 @@
   let stars = [];
   let particles = [];
   let destination = null;
+  let safeLane = null;
+  let pitchAngle = 180;
+  let alignmentArmed = true;
   let wakeTimer = 0;
   let collected = 0;
   let lives = 3;
@@ -101,6 +108,73 @@
     }));
   }
 
+  function normalizeDegrees(angle) {
+    return (angle % 360 + 360) % 360;
+  }
+
+  function updatePitchDisplay() {
+    pitchDisplay.textContent = `${String(Math.round(pitchAngle)).padStart(3, "0")}°`;
+  }
+
+  function adjustPitch(amount) {
+    if (state !== "running") return;
+    pitchAngle = normalizeDegrees(pitchAngle + amount);
+    alignmentArmed = true;
+    updatePitchDisplay();
+    playTone(220 * Math.pow(2, pitchAngle / 180), .11, .035, "triangle");
+  }
+
+  function getSextantAlignment(time) {
+    const firstMirror = {
+      x: WORLD.width * .3,
+      y: height * .32,
+      angle: -.38 + Math.sin(time * .39) * .22
+    };
+    const secondMirror = {
+      x: WORLD.width * .7,
+      y: height * .32,
+      angle: .48 + Math.sin(time * .34 + 1.4) * .2
+    };
+    const target = notes.find((note) => !note.collected) || { x: WORLD.width * .5, y: height * .82 };
+    const targetBearing = Math.atan2(target.y - secondMirror.y, target.x - secondMirror.x);
+    const requiredPitch = normalizeDegrees((targetBearing - 2 * (secondMirror.angle - firstMirror.angle)) * 180 / Math.PI);
+    const difference = ((pitchAngle - requiredPitch + 540) % 360) - 180;
+    return {
+      firstMirror,
+      secondMirror,
+      target,
+      requiredPitch,
+      error: Math.abs(difference),
+      aligned: Math.abs(difference) <= 3.5
+    };
+  }
+
+  function pointToSegmentDistance(point, startX, startY, endX, endY) {
+    const segmentX = endX - startX;
+    const segmentY = endY - startY;
+    const lengthSquared = segmentX * segmentX + segmentY * segmentY;
+    if (!lengthSquared) return Math.hypot(point.x - startX, point.y - startY);
+    const projection = Math.max(0, Math.min(1, ((point.x - startX) * segmentX + (point.y - startY) * segmentY) / lengthSquared));
+    return Math.hypot(point.x - (startX + projection * segmentX), point.y - (startY + projection * segmentY));
+  }
+
+  function isInsideSafeLane(point, radius) {
+    return safeLane && elapsed < safeLane.expiresAt &&
+      pointToSegmentDistance(point, safeLane.startX, safeLane.startY, safeLane.endX, safeLane.endY) <= safeLane.width + radius;
+  }
+
+  function updateAlignmentStatus(alignment) {
+    if (safeLane && elapsed < safeLane.expiresAt) {
+      alignmentStatus.textContent = `SAFE LANE · ${Math.max(0, safeLane.expiresAt - elapsed).toFixed(1)}s`;
+      alignmentStatus.classList.add("is-active");
+      return;
+    }
+    alignmentStatus.classList.remove("is-active");
+    alignmentStatus.textContent = alignment.aligned
+      ? (alignmentArmed ? "MIRRORS ALIGNED · LOCKED" : "LOCK HELD · TUNE AGAIN")
+      : `ALIGN MIRRORS · Δ ${Math.round(alignment.error)}°`;
+  }
+
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
@@ -113,6 +187,10 @@
     const heightRatio = height / previousHeight;
     player.y *= heightRatio;
     if (destination) destination.y *= heightRatio;
+    if (safeLane) {
+      safeLane.startY *= heightRatio;
+      safeLane.endY *= heightRatio;
+    }
     notes.forEach((note) => { note.y *= heightRatio; });
     particles.forEach((particle) => {
       particle.y *= heightRatio;
@@ -253,6 +331,8 @@
     elapsed = 0;
     particles = [];
     destination = null;
+    safeLane = null;
+    alignmentArmed = true;
     wakeTimer = 0;
     player.x = WORLD.width / 2;
     player.y = height / 2;
@@ -366,11 +446,30 @@
       pointer.angle += delta * .4;
     }
 
+    const alignment = getSextantAlignment(elapsed);
+    updateAlignmentStatus(alignment);
+    if (alignment.aligned && alignmentArmed) {
+      alignmentArmed = false;
+      safeLane = {
+        startX: player.x,
+        startY: player.y,
+        endX: alignment.target.x,
+        endY: alignment.target.y,
+        width: 25,
+        expiresAt: elapsed + 6.5
+      };
+      playTone(659.25, .48, .1, "sine");
+      playTone(987.77, .7, .055, "triangle");
+      createBurst((player.x + alignment.target.x) / 2, (player.y + alignment.target.y) / 2, "#a9e3ce", 18);
+      showToast("Mirror lock · safe lane open");
+    }
+
     for (const reef of reefs) {
       const reefX = reef.x * WORLD.width;
       const reefY = reef.y * height;
       const reefRadius = reef.radius + Math.sin(elapsed * 1.6 + reef.phase) * 2;
-      if (player.invulnerable === 0 && Math.hypot(player.x - reefX, player.y - reefY) < player.radius + reefRadius * .65) {
+      if (player.invulnerable === 0 && !isInsideSafeLane(player, player.radius) &&
+          Math.hypot(player.x - reefX, player.y - reefY) < player.radius + reefRadius * .65) {
         lives -= 1;
         lanternCountLabel.textContent = String(lives);
         player.invulnerable = 1.35;
@@ -409,6 +508,7 @@
     state = result;
     keys.clear();
     destination = null;
+    safeLane = null;
     canvasFrame.classList.remove("is-playing");
     pauseButton.disabled = true;
     mobileControls.classList.remove("is-active");
@@ -452,6 +552,7 @@
     context.globalAlpha = 1;
 
     drawAmphitheater(time);
+    drawSextant(time);
 
     for (let row = 0; row < Math.ceil(height / 42); row += 1) {
       const y = 44 + row * 42;
@@ -581,6 +682,94 @@
       context.globalAlpha = .46 + (Math.sin(time * 1.2 + note) + 1) * .19;
       context.fillText(note % 2 === 0 ? "♪" : "♫", x, y);
     }
+    context.restore();
+  }
+
+  function drawSextant(time) {
+    const alignment = getSextantAlignment(elapsed);
+    const first = alignment.firstMirror;
+    const second = alignment.secondMirror;
+    const target = alignment.target;
+    const glow = Math.max(.12, 1 - alignment.error / 45);
+    const beamColor = alignment.aligned ? "169, 227, 206" : "235, 194, 122";
+
+    context.save();
+    context.globalCompositeOperation = "lighter";
+    context.lineCap = "round";
+    context.strokeStyle = `rgba(${beamColor}, ${.08 + glow * .15})`;
+    context.lineWidth = alignment.aligned ? 4 : 2;
+    context.shadowColor = alignment.aligned ? "rgba(134, 232, 198, .6)" : "rgba(239, 191, 111, .36)";
+    context.shadowBlur = alignment.aligned ? 15 : 8;
+    context.beginPath();
+    context.moveTo(first.x, first.y);
+    context.lineTo(second.x, second.y);
+    context.lineTo(target.x, target.y);
+    context.stroke();
+    context.setLineDash([3, 7]);
+    context.strokeStyle = `rgba(${beamColor}, ${.18 + glow * .27})`;
+    context.lineWidth = 1;
+    context.shadowBlur = 0;
+    context.beginPath();
+    context.moveTo(first.x, first.y);
+    context.lineTo(second.x, second.y);
+    context.lineTo(target.x, target.y);
+    context.stroke();
+    context.setLineDash([]);
+
+    [first, second].forEach((mirror, index) => {
+      const direction = mirror.angle;
+      context.save();
+      context.translate(mirror.x, mirror.y);
+      context.rotate(direction);
+      context.strokeStyle = `rgba(255, 220, 151, ${.55 + glow * .35})`;
+      context.lineWidth = 2.5;
+      context.shadowColor = "rgba(242, 190, 107, .8)";
+      context.shadowBlur = 9;
+      context.beginPath();
+      context.moveTo(-12, 0);
+      context.lineTo(12, 0);
+      context.stroke();
+      context.restore();
+
+      const pulse = .8 + Math.sin(time * 2.1 + index) * .2;
+      context.fillStyle = `rgba(247, 211, 147, ${.13 * pulse})`;
+      context.beginPath();
+      context.arc(mirror.x, mirror.y, 13, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = alignment.aligned ? "#b5ead5" : "#f2d394";
+      context.beginPath();
+      context.arc(mirror.x, mirror.y, 3.1, 0, Math.PI * 2);
+      context.fill();
+    });
+
+    context.strokeStyle = `rgba(${beamColor}, ${.3 + glow * .35})`;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(target.x, target.y, 11 + Math.sin(time * 2.8) * 1.4, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  function drawSafeLane(time) {
+    if (!safeLane || elapsed >= safeLane.expiresAt) return;
+    const remaining = safeLane.expiresAt - elapsed;
+    const opacity = Math.min(1, remaining);
+    context.save();
+    context.lineCap = "round";
+    context.strokeStyle = `rgba(121, 218, 183, ${.1 * opacity})`;
+    context.lineWidth = safeLane.width * 2;
+    context.beginPath();
+    context.moveTo(safeLane.startX, safeLane.startY);
+    context.lineTo(safeLane.endX, safeLane.endY);
+    context.stroke();
+    context.setLineDash([8, 8]);
+    context.strokeStyle = `rgba(172, 238, 210, ${(.3 + Math.sin(time * 5) * .08) * opacity})`;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(safeLane.startX, safeLane.startY);
+    context.lineTo(safeLane.endX, safeLane.endY);
+    context.stroke();
+    context.setLineDash([]);
     context.restore();
   }
 
@@ -775,6 +964,7 @@
     const time = elapsed + performance.now() / 1000;
     drawBackground(time);
     drawReefs(time);
+    drawSafeLane(time);
     drawNotes(time);
     drawParticles();
     drawDestination(time);
@@ -805,6 +995,10 @@
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
     if (key === "escape" || key === "p") {
       togglePause();
+      return;
+    }
+    if (key === "q" || key === "e") {
+      if (!event.repeat) adjustPitch(key === "q" ? -2 : 2);
       return;
     }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) keys.add(key);
@@ -850,6 +1044,13 @@
   startButton.addEventListener("click", startVoyage);
   pauseButton.addEventListener("click", togglePause);
   canvas.addEventListener("pointerdown", chartCourse);
+  canvasFrame.addEventListener("wheel", (event) => {
+    if (state !== "running") return;
+    event.preventDefault();
+    adjustPitch(event.deltaY < 0 ? 2 : -2);
+  }, { passive: false });
+  pitchDownButton.addEventListener("click", () => adjustPitch(-2));
+  pitchUpButton.addEventListener("click", () => adjustPitch(2));
   menuPlayButton.addEventListener("click", beginMenuVoyage);
   instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
   instructionsCloseButton.addEventListener("click", () => instructionsDialog.close());
@@ -877,8 +1078,10 @@
 
   createStars();
   syncSoundButtons();
+  updatePitchDisplay();
   setOverlay("ready");
   resizeCanvas();
+  updateAlignmentStatus(getSextantAlignment(elapsed));
   lastFrame = performance.now();
   animationId = window.requestAnimationFrame(frame);
   menuPlayButton.focus({ preventScroll: true });
