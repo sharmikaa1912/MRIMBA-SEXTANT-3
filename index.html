@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071a21">
+    <meta name="description" content="Sail a quiet night sea, collect the lost notes, and find your way by the stars.">
+    <title>Marimba Sextant — A little night voyage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Marimba Sextant home">
+          <span class="wordmark-icon" aria-hidden="true">✳</span>
+          <span>FIELD NOTES <span class="wordmark-divider">/</span> NO. 07</span>
+        </a>
+        <div class="topbar-note"><span class="status-dot"></span> A SMALL GAME FOR SLOW EVENINGS</div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span>AN INSTRUMENT FOR GETTING A LITTLE LOST</span></p>
+          <h1 id="page-title">Marimba <em>Sextant</em></h1>
+          <p class="intro-description">The stars have gone quiet. Gather their scattered notes and let the sea sing you home.</p>
+        </div>
+        <div class="edition-stamp" aria-label="Edition 01">
+          <span>EDITION</span>
+          <strong>01</strong>
+          <span>★ &nbsp; 12° N</span>
+        </div>
+      </section>
+
+      <section class="game-layout" aria-label="Game">
+        <div class="game-column">
+          <div class="game-toolbar">
+            <div class="voyage-label">
+              <span class="voyage-kicker">YOUR VOYAGE</span>
+              <span class="voyage-name" id="voyage-status">The blue hour</span>
+            </div>
+            <div class="toolbar-actions">
+              <button class="icon-button" id="sound-button" type="button" aria-pressed="true" aria-label="Turn sound off">
+                <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg>
+                <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+              </button>
+              <button class="icon-button" id="pause-button" type="button" aria-label="Pause voyage" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-frame" id="game-frame">
+            <canvas id="game-canvas" aria-label="Night sea game. Collect the glowing notes and avoid the storm clouds." role="img"></canvas>
+            <div class="canvas-vignette" aria-hidden="true"></div>
+            <div class="canvas-coordinate" aria-hidden="true">N 12° 04' &nbsp; · &nbsp; E 61° 18'</div>
+            <div class="canvas-caption" aria-hidden="true"><span class="caption-star">✳</span> OPEN WATER <span class="caption-separator">—</span> NO FIXED COURSE</div>
+            <div class="game-overlay" id="game-overlay">
+              <div class="overlay-card">
+                <span class="overlay-symbol" id="overlay-symbol" aria-hidden="true">✳</span>
+                <p class="overlay-kicker" id="overlay-kicker">THE NIGHT IS YOURS</p>
+                <h2 id="overlay-title">Find the lost notes.</h2>
+                <p class="overlay-copy" id="overlay-copy">Steer by starlight. Follow the little compass toward each note, and keep clear of the gathering weather.</p>
+                <button class="primary-button" id="start-button" type="button">
+                  <span id="start-label">Begin the voyage</span>
+                  <span class="button-arrow" aria-hidden="true">↗</span>
+                </button>
+                <span class="overlay-hint" id="overlay-hint">A quiet moment at sea · About 2 minutes</span>
+              </div>
+            </div>
+            <div class="toast" id="game-toast" aria-live="polite"></div>
+          </div>
+
+          <div class="game-footer">
+            <div class="footer-tip"><span class="key-hint">W</span><span class="key-hint">A</span><span class="key-hint">S</span><span class="key-hint">D</span><span class="tip-divider">or</span><span class="key-hint wide-key">← ↑ ↓ →</span><span class="tip-copy">to steer</span></div>
+            <div class="objective" aria-label="Voyage progress"><span class="objective-mark">✳</span> <strong id="note-count">0/7</strong> <span class="notes-label">NOTES</span> <span class="objective-divider">·</span> <strong id="lantern-count">3</strong> <span class="lantern-label">LIGHTS</span></div>
+          </div>
+        </div>
+
+        <aside class="voyage-card" aria-label="Voyage details">
+          <div class="card-topline"><span>CHART 01</span><span class="chart-symbol">✳</span></div>
+          <div class="card-main">
+            <span class="card-label">THE ROUTE</span>
+            <h2>Somewhere<br>between here<br>and the stars.</h2>
+            <p>Seven little tones have fallen into the water. Your sextant knows where they are. The rest is up to you.</p>
+          </div>
+          <div class="card-divider"></div>
+          <div class="compass-row">
+            <div class="compass-illustration" aria-hidden="true">
+              <span class="compass-north">N</span><span class="compass-east">E</span>
+              <span class="compass-south">S</span><span class="compass-west">W</span>
+              <span class="compass-needle"></span><span class="compass-center"></span>
+            </div>
+            <div class="compass-copy"><span class="card-label">YOUR SEXTANT</span><p>The small gold pointer always knows which way to go.</p></div>
+          </div>
+          <div class="card-bottom"><span>NO MAP NEEDED</span><span>JUST LISTEN <span class="tiny-star">✳</span></span></div>
+        </aside>
+      </section>
+
+      <section class="lower-notes" aria-label="Game instructions">
+        <div class="note-block"><span class="note-index">01 / STEER</span><p>Use your arrow keys or <strong>W A S D</strong> to drift across the water.</p></div>
+        <div class="note-block"><span class="note-index">02 / LISTEN</span><p>Each note you find plays a little marimba tone. Sound is optional.</p></div>
+        <div class="note-block"><span class="note-index">03 / COME HOME</span><p>Collect all seven notes to light the way back to shore.</p></div>
+      </section>
+
+      <footer class="page-footer"><span>MADE FOR THE SPACE BETWEEN SONGS</span><span>TAKE YOUR TIME <span class="footer-star">✳</span></span></footer>
+    </main>
+    <div class="mobile-controls" id="mobile-controls" aria-label="Touch controls">
+      <button type="button" data-direction="up" aria-label="Steer up">↑</button>
+      <button type="button" data-direction="left" aria-label="Steer left">←</button>
+      <button type="button" data-direction="down" aria-label="Steer down">↓</button>
+      <button type="button" data-direction="right" aria-label="Steer right">→</button>
+    </div>
+  </body>
+</html>

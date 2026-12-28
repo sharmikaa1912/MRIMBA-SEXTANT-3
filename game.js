@@ -1,0 +1,598 @@
+(() => {
+  "use strict";
+
+  const canvas = document.querySelector("#game-canvas");
+  const context = canvas.getContext("2d");
+  const overlay = document.querySelector("#game-overlay");
+  const overlaySymbol = document.querySelector("#overlay-symbol");
+  const overlayKicker = document.querySelector("#overlay-kicker");
+  const overlayTitle = document.querySelector("#overlay-title");
+  const overlayCopy = document.querySelector("#overlay-copy");
+  const overlayHint = document.querySelector("#overlay-hint");
+  const startButton = document.querySelector("#start-button");
+  const startLabel = document.querySelector("#start-label");
+  const pauseButton = document.querySelector("#pause-button");
+  const soundButton = document.querySelector("#sound-button");
+  const statusLabel = document.querySelector("#voyage-status");
+  const noteCountLabel = document.querySelector("#note-count");
+  const lanternCountLabel = document.querySelector("#lantern-count");
+  const toast = document.querySelector("#game-toast");
+  const mobileControls = document.querySelector("#mobile-controls");
+
+  const WORLD = { width: 960, height: 570 };
+  const NOTE_TOTAL = 7;
+  const keys = new Set();
+  const pointer = { angle: 0 };
+  const player = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 13, speed: 205, vx: 0, vy: 0, invulnerable: 0 };
+  const palette = ["#f1cb85", "#a9d8bd", "#a9c7dc", "#e7a885", "#d4b1cf", "#a8d7ce", "#f0d18a"];
+  const reefs = [
+    { x: .23, y: .28, radius: 28, phase: .4 },
+    { x: .68, y: .19, radius: 22, phase: 2.1 },
+    { x: .78, y: .65, radius: 32, phase: 3.2 },
+    { x: .34, y: .78, radius: 19, phase: 4.6 },
+    { x: .56, y: .45, radius: 20, phase: 1.1 }
+  ];
+
+  let state = "ready";
+  let notes = [];
+  let stars = [];
+  let particles = [];
+  let collected = 0;
+  let lives = 3;
+  let elapsed = 0;
+  let lastFrame = 0;
+  let height = WORLD.height;
+  let audioEnabled = true;
+  let audioContext = null;
+  let toastTimer = 0;
+  let animationId = 0;
+
+  function seededRandom(seed) {
+    let value = seed;
+    return () => {
+      value = (value * 16807) % 2147483647;
+      return (value - 1) / 2147483646;
+    };
+  }
+
+  function createStars() {
+    const random = seededRandom(947);
+    stars = Array.from({ length: 76 }, () => ({
+      x: random(),
+      y: random(),
+      size: .4 + random() * 1.25,
+      phase: random() * Math.PI * 2,
+      speed: .5 + random() * 1.5
+    }));
+  }
+
+  function createNotes() {
+    const random = seededRandom(2741 + Math.floor(Math.random() * 10000));
+    const positions = [];
+    while (positions.length < NOTE_TOTAL) {
+      const x = .12 + random() * .76;
+      const y = .13 + random() * .74;
+      const farEnoughFromPlayer = Math.hypot((x - .5) * WORLD.width, (y - .5) * height) > 95;
+      const farEnoughFromOtherNotes = positions.every((point) => Math.hypot((x - point.x) * WORLD.width, (y - point.y) * height) > 85);
+      if (farEnoughFromPlayer && farEnoughFromOtherNotes) positions.push({ x, y });
+    }
+
+    notes = positions.map((point, index) => ({
+      x: point.x * WORLD.width,
+      y: point.y * height,
+      radius: 8,
+      color: palette[index],
+      phase: index * 1.7,
+      collected: false,
+      frequency: [392, 440, 523.25, 587.33, 659.25, 783.99, 880][index]
+    }));
+  }
+
+  function resizeCanvas() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(bounds.width * pixelRatio);
+    canvas.height = Math.round(bounds.height * pixelRatio);
+    const previousHeight = height;
+    const scale = canvas.width / WORLD.width;
+    height = canvas.height / scale;
+    const heightRatio = height / previousHeight;
+    player.y *= heightRatio;
+    notes.forEach((note) => { note.y *= heightRatio; });
+    particles.forEach((particle) => {
+      particle.y *= heightRatio;
+      particle.vy *= heightRatio;
+    });
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    draw();
+  }
+
+  function getAudioContext() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    if (audioContext.state === "suspended") audioContext.resume();
+    return audioContext;
+  }
+
+  function playTone(frequency, duration, volume, type) {
+    if (!audioEnabled) return;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    oscillator.type = type || "sine";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1500);
+  }
+
+  function setOverlay(type) {
+    const content = {
+      ready: {
+        symbol: "✳",
+        kicker: "THE NIGHT IS YOURS",
+        title: "Find the lost notes.",
+        copy: "Steer by starlight. Follow the little compass toward each note, and keep clear of the gathering weather.",
+        button: "Begin the voyage",
+        hint: "A quiet moment at sea · About 2 minutes",
+        status: "The blue hour"
+      },
+      paused: {
+        symbol: "Ⅱ",
+        kicker: "A MOMENT OF STILLNESS",
+        title: "The sea can wait.",
+        copy: "Take all the time you need. The stars will be right where you left them.",
+        button: "Continue sailing",
+        hint: `${collected} of ${NOTE_TOTAL} notes found · ${lives} lanterns lit`,
+        status: "Paused"
+      },
+      won: {
+        symbol: "✧",
+        kicker: "HOME, BY THE STARS",
+        title: "The sea remembers.",
+        copy: "Every lost note is singing again. You found your way home, one small sound at a time.",
+        button: "Sail once more",
+        hint: `${formatTime(elapsed)} at sea · Seven notes brought home`,
+        status: "Home at last"
+      },
+      lost: {
+        symbol: "☾",
+        kicker: "THE WEATHER TURNED",
+        title: "Another night awaits.",
+        copy: "The storm sent you back to shore. The stars are still out there, whenever you feel like looking.",
+        button: "Try another voyage",
+        hint: `${collected} of ${NOTE_TOTAL} notes found · A fresh chart is ready`,
+        status: "Back on shore"
+      }
+    }[type];
+
+    overlaySymbol.textContent = content.symbol;
+    overlayKicker.textContent = content.kicker;
+    overlayTitle.textContent = content.title;
+    overlayCopy.textContent = content.copy;
+    startLabel.textContent = content.button;
+    overlayHint.textContent = content.hint;
+    statusLabel.textContent = content.status;
+    overlay.classList.remove("is-hidden");
+  }
+
+  function startVoyage() {
+    if (state === "paused") {
+      state = "running";
+      overlay.classList.add("is-hidden");
+      pauseButton.setAttribute("aria-label", "Pause voyage");
+      statusLabel.textContent = "The blue hour";
+      lastFrame = performance.now();
+      mobileControls.classList.add("is-active");
+      return;
+    }
+    collected = 0;
+    lives = 3;
+    elapsed = 0;
+    particles = [];
+    player.x = WORLD.width / 2;
+    player.y = height / 2;
+    player.vx = 0;
+    player.vy = 0;
+    player.invulnerable = 0;
+    createNotes();
+    noteCountLabel.textContent = `0/${NOTE_TOTAL}`;
+    lanternCountLabel.textContent = String(lives);
+    state = "running";
+    overlay.classList.add("is-hidden");
+    pauseButton.disabled = false;
+    pauseButton.setAttribute("aria-label", "Pause voyage");
+    statusLabel.textContent = "The blue hour";
+    mobileControls.classList.add("is-active");
+    getAudioContext();
+    lastFrame = performance.now();
+  }
+
+  function togglePause() {
+    if (state === "running") {
+      state = "paused";
+      keys.clear();
+      mobileControls.classList.remove("is-active");
+      pauseButton.setAttribute("aria-label", "Resume voyage");
+      setOverlay("paused");
+    } else if (state === "paused") {
+      startVoyage();
+    }
+  }
+
+  function update(delta) {
+    if (state !== "running") return;
+    elapsed += delta;
+    player.invulnerable = Math.max(0, player.invulnerable - delta);
+
+    let dx = 0;
+    let dy = 0;
+    if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
+    if (keys.has("arrowright") || keys.has("d")) dx += 1;
+    if (keys.has("arrowup") || keys.has("w")) dy -= 1;
+    if (keys.has("arrowdown") || keys.has("s")) dy += 1;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    dx /= magnitude;
+    dy /= magnitude;
+    const targetVx = dx * player.speed;
+    const targetVy = dy * player.speed;
+    player.vx += (targetVx - player.vx) * Math.min(1, delta * 6);
+    player.vy += (targetVy - player.vy) * Math.min(1, delta * 6);
+    if (!dx && !dy) {
+      player.vx *= Math.max(0, 1 - delta * 3);
+      player.vy *= Math.max(0, 1 - delta * 3);
+    }
+    player.x = Math.max(25, Math.min(WORLD.width - 25, player.x + player.vx * delta));
+    player.y = Math.max(31, Math.min(height - 31, player.y + player.vy * delta));
+
+    const target = notes.find((note) => !note.collected);
+    if (target) {
+      pointer.angle = Math.atan2(target.y - player.y, target.x - player.x);
+      if (Math.hypot(target.x - player.x, target.y - player.y) < 27) collectNote(target);
+    } else {
+      pointer.angle += delta * .4;
+    }
+
+    for (const reef of reefs) {
+      const reefX = reef.x * WORLD.width;
+      const reefY = reef.y * height;
+      const reefRadius = reef.radius + Math.sin(elapsed * 1.6 + reef.phase) * 2;
+      if (player.invulnerable === 0 && Math.hypot(player.x - reefX, player.y - reefY) < player.radius + reefRadius * .65) {
+        lives -= 1;
+        lanternCountLabel.textContent = String(lives);
+        player.invulnerable = 1.35;
+        player.vx = (player.x - reefX) * 3;
+        player.vy = (player.y - reefY) * 3;
+        playTone(155, .32, .11, "triangle");
+        createBurst(player.x, player.y, "#d28f73", 11);
+        showToast(lives > 0 ? `A rough wave · ${lives} lantern${lives === 1 ? "" : "s"} left` : "The storm has carried you home");
+        if (lives <= 0) finishVoyage("lost");
+        break;
+      }
+    }
+
+    particles = particles.filter((particle) => particle.life > 0);
+    for (const particle of particles) {
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
+      particle.life -= delta;
+    }
+  }
+
+  function collectNote(note) {
+    note.collected = true;
+    collected += 1;
+    noteCountLabel.textContent = `${collected}/${NOTE_TOTAL}`;
+    playTone(note.frequency, .8, .14, "sine");
+    playTone(note.frequency * 2.01, .42, .035, "triangle");
+    createBurst(note.x, note.y, note.color, 16);
+    showToast(["A bright little C", "The water sings back", "One more star, found"][collected % 3]);
+    if (collected === NOTE_TOTAL) {
+      finishVoyage("won");
+    }
+  }
+
+  function finishVoyage(result) {
+    state = result;
+    keys.clear();
+    pauseButton.disabled = true;
+    mobileControls.classList.remove("is-active");
+    if (result === "won") playTone(783.99, 1.2, .14, "sine");
+    setOverlay(result);
+  }
+
+  function createBurst(x, y, color, count) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 25 + Math.random() * 100;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: .35 + Math.random() * .5,
+        maxLife: .85,
+        size: 1 + Math.random() * 2,
+        color
+      });
+    }
+  }
+
+  function drawBackground(time) {
+    const gradient = context.createLinearGradient(0, 0, WORLD.width, height);
+    gradient.addColorStop(0, "#102e38");
+    gradient.addColorStop(.52, "#0b2932");
+    gradient.addColorStop(1, "#09232c");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, WORLD.width, height);
+
+    for (const star of stars) {
+      const alpha = .25 + (Math.sin(time * star.speed + star.phase) + 1) * .22;
+      context.globalAlpha = alpha;
+      context.fillStyle = "#d5d9bb";
+      context.beginPath();
+      context.arc(star.x * WORLD.width, star.y * height, star.size, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+
+    for (let row = 0; row < Math.ceil(height / 42); row += 1) {
+      const y = 44 + row * 42;
+      context.beginPath();
+      for (let x = 0; x <= WORLD.width; x += 12) {
+        const wave = Math.sin(x * .012 + time * .55 + row * .7) * 3.4 + Math.sin(x * .006 - time * .32 + row) * 2;
+        if (x === 0) context.moveTo(x, y + wave);
+        else context.lineTo(x, y + wave);
+      }
+      context.strokeStyle = `rgba(133, 186, 176, ${.018 + (row % 4) * .004})`;
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  }
+
+  function drawReefs(time) {
+    for (const reef of reefs) {
+      const x = reef.x * WORLD.width;
+      const y = reef.y * height;
+      const radius = reef.radius + Math.sin(time * 1.6 + reef.phase) * 2;
+      context.fillStyle = "rgba(12, 32, 35, .9)";
+      context.beginPath();
+      context.ellipse(x, y + 6, radius * 1.25, radius * .48, -.13, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#192f32";
+      context.strokeStyle = "rgba(190, 160, 114, .28)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(x - radius, y + 6);
+      context.quadraticCurveTo(x - radius * .68, y - radius * .55, x - radius * .23, y - radius * .43);
+      context.quadraticCurveTo(x + radius * .08, y - radius * 1.05, x + radius * .3, y - radius * .34);
+      context.quadraticCurveTo(x + radius * 1.03, y - radius * .23, x + radius, y + 6);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = "rgba(206, 185, 143, .46)";
+      context.beginPath();
+      context.arc(x - radius * .24, y - radius * .12, 1.4, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.arc(x + radius * .39, y + radius * .08, 1, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function drawNotes(time) {
+    for (const note of notes) {
+      if (note.collected) continue;
+      const pulse = 1 + Math.sin(time * 3 + note.phase) * .14;
+      const radius = note.radius * pulse;
+      const glow = context.createRadialGradient(note.x, note.y, 1, note.x, note.y, 27);
+      glow.addColorStop(0, `${note.color}55`);
+      glow.addColorStop(1, `${note.color}00`);
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(note.x, note.y, 27, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = note.color;
+      context.globalAlpha = .35;
+      context.beginPath();
+      context.arc(note.x, note.y, radius + 5, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
+      context.beginPath();
+      context.arc(note.x, note.y, radius, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#fff8de";
+      context.globalAlpha = .75;
+      context.beginPath();
+      context.arc(note.x - 2, note.y - 2, 2, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
+    }
+  }
+
+  function drawBoat(time) {
+    const bob = Math.sin(time * 2.4) * 1.8;
+    const heading = Math.hypot(player.vx, player.vy) > 8 ? Math.atan2(player.vy, player.vx) + Math.PI / 2 : -.12;
+    context.save();
+    context.translate(player.x, player.y + bob);
+    context.rotate(heading);
+    if (player.invulnerable > 0 && Math.floor(time * 12) % 2 === 0) context.globalAlpha = .4;
+
+    context.fillStyle = "rgba(2, 15, 19, .45)";
+    context.beginPath();
+    context.ellipse(0, 9, 16, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#dfc28b";
+    context.strokeStyle = "#f0d9a8";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, -17);
+    context.quadraticCurveTo(11, -7, 10, 5);
+    context.lineTo(5, 11);
+    context.lineTo(-5, 11);
+    context.lineTo(-10, 5);
+    context.quadraticCurveTo(-11, -7, 0, -17);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.fillStyle = "#a76d49";
+    context.beginPath();
+    context.moveTo(0, -12);
+    context.lineTo(0, 6);
+    context.lineTo(6, 5);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(240, 218, 172, .65)";
+    context.beginPath();
+    context.moveTo(-2, -4);
+    context.lineTo(-2, 8);
+    context.stroke();
+
+    context.restore();
+
+    context.save();
+    context.translate(player.x, player.y + bob);
+    context.rotate(pointer.angle);
+    context.globalAlpha = .8;
+    context.strokeStyle = "#e7c179";
+    context.fillStyle = "#e7c179";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, -27);
+    context.lineTo(0, -42);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(0, -46);
+    context.lineTo(-3, -40);
+    context.lineTo(3, -40);
+    context.closePath();
+    context.fill();
+    context.restore();
+
+    context.strokeStyle = "rgba(224, 199, 144, .17)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.ellipse(player.x, player.y + bob + 8, 22 + Math.sin(time * 3) * 2, 7, 0, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  function drawParticles() {
+    for (const particle of particles) {
+      context.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+      context.fillStyle = particle.color;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
+  function draw() {
+    if (!context || !canvas.width || !canvas.height) return;
+    const time = elapsed + performance.now() / 1000;
+    drawBackground(time);
+    drawReefs(time);
+    drawNotes(time);
+    drawParticles();
+    drawBoat(time);
+  }
+
+  function frame(timestamp) {
+    const delta = Math.min((timestamp - (lastFrame || timestamp)) / 1000, .04);
+    lastFrame = timestamp;
+    update(delta);
+    draw();
+    animationId = window.requestAnimationFrame(frame);
+  }
+
+  function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = Math.floor(seconds % 60).toString().padStart(2, "0");
+    return `${minutes}:${remainder}`;
+  }
+
+  function handleKeyDown(event) {
+    const key = event.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+    if (key === "escape" || key === "p") {
+      togglePause();
+      return;
+    }
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) keys.add(key);
+    if ((key === "enter" || key === " ") && state !== "running") startVoyage();
+  }
+
+  function handleKeyUp(event) {
+    keys.delete(event.key.toLowerCase());
+  }
+
+  function setTouchDirection(event, active) {
+    const button = event.target.closest("[data-direction]");
+    if (!button) return;
+    const directions = {
+      up: "arrowup",
+      down: "arrowdown",
+      left: "arrowleft",
+      right: "arrowright"
+    };
+    const key = directions[button.dataset.direction];
+    if (active) {
+      event.preventDefault();
+      keys.add(key);
+      if (button.setPointerCapture && event.pointerId !== undefined) button.setPointerCapture(event.pointerId);
+    } else {
+      keys.delete(key);
+    }
+  }
+
+  startButton.addEventListener("click", startVoyage);
+  pauseButton.addEventListener("click", togglePause);
+  soundButton.addEventListener("click", () => {
+    audioEnabled = !audioEnabled;
+    soundButton.setAttribute("aria-pressed", String(audioEnabled));
+    soundButton.setAttribute("aria-label", audioEnabled ? "Turn sound off" : "Turn sound on");
+    if (audioEnabled) {
+      getAudioContext();
+      playTone(523.25, .22, .08, "sine");
+    }
+  });
+  window.addEventListener("keydown", handleKeyDown, { passive: false });
+  window.addEventListener("keyup", handleKeyUp);
+  window.addEventListener("blur", () => {
+    keys.clear();
+    if (state === "running") togglePause();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && state === "running") togglePause();
+  });
+  mobileControls.addEventListener("pointerdown", (event) => setTouchDirection(event, true));
+  mobileControls.addEventListener("pointerup", (event) => setTouchDirection(event, false));
+  mobileControls.addEventListener("pointercancel", (event) => setTouchDirection(event, false));
+  mobileControls.addEventListener("lostpointercapture", (event) => setTouchDirection(event, false));
+  window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("beforeunload", () => {
+    if (animationId) window.cancelAnimationFrame(animationId);
+    if (audioContext) audioContext.close();
+  });
+
+  createStars();
+  setOverlay("ready");
+  resizeCanvas();
+  lastFrame = performance.now();
+  animationId = window.requestAnimationFrame(frame);
+})();
