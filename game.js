@@ -34,17 +34,14 @@
   const mobileControls = document.querySelector("#mobile-controls");
 
   const WORLD = { width: 960, height: 570 };
-  const NOTE_TOTAL = 7;
+  const NOTE_TOTAL = 2;
   const keys = new Set();
   const pointer = { angle: 0 };
   const player = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 13, speed: 205, vx: 0, vy: 0, heading: -.12, invulnerable: 0 };
   const palette = ["#f1cb85", "#a9d8bd", "#a9c7dc", "#e7a885", "#d4b1cf", "#a8d7ce", "#f0d18a"];
-  const reefs = [
-    { x: .23, y: .28, radius: 28, phase: .4 },
-    { x: .68, y: .19, radius: 22, phase: 2.1 },
-    { x: .78, y: .65, radius: 32, phase: 3.2 },
-    { x: .34, y: .78, radius: 19, phase: 4.6 },
-    { x: .56, y: .45, radius: 20, phase: 1.1 }
+  const shoals = [
+    { x: .18, y: .52, driftX: .045, driftY: .035, speed: .32, phase: .4, radius: 25 },
+    { x: .75, y: .66, driftX: .05, driftY: .04, speed: .27, phase: 2.1, radius: 29 }
   ];
 
   let state = "ready";
@@ -87,16 +84,7 @@
   }
 
   function createNotes() {
-    const random = seededRandom(2741 + Math.floor(Math.random() * 10000));
-    const positions = [];
-    while (positions.length < NOTE_TOTAL) {
-      const x = .12 + random() * .76;
-      const y = .13 + random() * .74;
-      const farEnoughFromPlayer = Math.hypot((x - .5) * WORLD.width, (y - .5) * height) > 95;
-      const farEnoughFromOtherNotes = positions.every((point) => Math.hypot((x - point.x) * WORLD.width, (y - point.y) * height) > 85);
-      if (farEnoughFromPlayer && farEnoughFromOtherNotes) positions.push({ x, y });
-    }
-
+    const positions = [{ x: .25, y: .72 }, { x: .75, y: .28 }];
     notes = positions.map((point, index) => ({
       x: point.x * WORLD.width,
       y: point.y * height,
@@ -106,6 +94,14 @@
       collected: false,
       frequency: [392, 440, 523.25, 587.33, 659.25, 783.99, 880][index]
     }));
+  }
+
+  function getShoalPosition(shoal, time) {
+    return {
+      x: (shoal.x + Math.sin(time * shoal.speed + shoal.phase) * shoal.driftX) * WORLD.width,
+      y: (shoal.y + Math.cos(time * shoal.speed * .72 + shoal.phase) * shoal.driftY) * height,
+      radius: shoal.radius + Math.sin(time * .8 + shoal.phase) * 1.5
+    };
   }
 
   function normalizeDegrees(angle) {
@@ -145,7 +141,7 @@
       target,
       requiredPitch,
       error: Math.abs(difference),
-      aligned: Math.abs(difference) <= 3.5
+      aligned: Math.abs(difference) <= 5
     };
   }
 
@@ -270,11 +266,11 @@
       ready: {
         symbol: "✳",
         kicker: "THE NIGHT IS YOURS",
-        title: "Find the lost notes.",
-        copy: "Steer by starlight. Follow the little compass toward each note, and keep clear of the gathering weather.",
+        title: "The First Resonance",
+        copy: "A calm first chart: follow the two golden nodes, tune the mirrors, and gather both notes. The shoals drift slowly, so take your time.",
         button: "Begin the voyage",
-        hint: "A quiet moment at sea · About 2 minutes",
-        status: "The blue hour"
+        hint: "Level 1 · Two notes · Three lanterns",
+        status: "The First Resonance"
       },
       paused: {
         symbol: "Ⅱ",
@@ -287,18 +283,18 @@
       },
       won: {
         symbol: "✧",
-        kicker: "HOME, BY THE STARS",
-        title: "The sea remembers.",
-        copy: "Every lost note is singing again. You found your way home, one small sound at a time.",
+        kicker: "THE FIRST RESONANCE",
+        title: "The sea sings back.",
+        copy: "Both notes are home, and the amphitheater is singing again. A lovely first voyage.",
         button: "Sail once more",
-        hint: `${formatTime(elapsed)} at sea · Seven notes brought home`,
+        hint: `${formatTime(elapsed)} at sea · Two notes brought home`,
         status: "Home at last"
       },
       lost: {
         symbol: "☾",
-        kicker: "THE WEATHER TURNED",
+        kicker: "THE SHOALS DREW NEAR",
         title: "Another night awaits.",
-        copy: "The storm sent you back to shore. The stars are still out there, whenever you feel like looking.",
+        copy: "The shoals carried you gently back to shore. Your first chart is ready to try again, at your own pace.",
         button: "Try another voyage",
         hint: `${collected} of ${NOTE_TOTAL} notes found · A fresh chart is ready`,
         status: "Back on shore"
@@ -321,7 +317,7 @@
       canvasFrame.classList.add("is-playing");
       overlay.classList.add("is-hidden");
       pauseButton.setAttribute("aria-label", "Pause voyage");
-      statusLabel.textContent = "The blue hour";
+      statusLabel.textContent = "The First Resonance";
       lastFrame = performance.now();
       mobileControls.classList.add("is-active");
       return;
@@ -348,9 +344,10 @@
     overlay.classList.add("is-hidden");
     pauseButton.disabled = false;
     pauseButton.setAttribute("aria-label", "Pause voyage");
-    statusLabel.textContent = "The blue hour";
+    statusLabel.textContent = "The First Resonance";
     mobileControls.classList.add("is-active");
     getAudioContext();
+    showToast("Level 1 · follow both golden nodes");
     lastFrame = performance.now();
   }
 
@@ -455,8 +452,8 @@
         startY: player.y,
         endX: alignment.target.x,
         endY: alignment.target.y,
-        width: 25,
-        expiresAt: elapsed + 6.5
+        width: 29,
+        expiresAt: elapsed + 8.5
       };
       playTone(659.25, .48, .1, "sine");
       playTone(987.77, .7, .055, "triangle");
@@ -464,20 +461,18 @@
       showToast("Mirror lock · safe lane open");
     }
 
-    for (const reef of reefs) {
-      const reefX = reef.x * WORLD.width;
-      const reefY = reef.y * height;
-      const reefRadius = reef.radius + Math.sin(elapsed * 1.6 + reef.phase) * 2;
+    for (const shoalDefinition of shoals) {
+      const shoal = getShoalPosition(shoalDefinition, elapsed);
       if (player.invulnerable === 0 && !isInsideSafeLane(player, player.radius) &&
-          Math.hypot(player.x - reefX, player.y - reefY) < player.radius + reefRadius * .65) {
+        Math.hypot(player.x - shoal.x, player.y - shoal.y) < player.radius + shoal.radius * .65) {
         lives -= 1;
         lanternCountLabel.textContent = String(lives);
         player.invulnerable = 1.35;
-        player.vx = (player.x - reefX) * 3;
-        player.vy = (player.y - reefY) * 3;
+        player.vx = (player.x - shoal.x) * 1.8;
+        player.vy = (player.y - shoal.y) * 1.8;
         playTone(155, .32, .11, "triangle");
         createBurst(player.x, player.y, "#d28f73", 11);
-        showToast(lives > 0 ? `A rough wave · ${lives} lantern${lives === 1 ? "" : "s"} left` : "The storm has carried you home");
+        showToast(lives > 0 ? `A shoal drifted close · ${lives} lantern${lives === 1 ? "" : "s"} left` : "The shoals carried you home");
         if (lives <= 0) finishVoyage("lost");
         break;
       }
@@ -498,7 +493,7 @@
     playTone(note.frequency, .8, .14, "sine");
     playTone(note.frequency * 2.01, .42, .035, "triangle");
     createBurst(note.x, note.y, note.color, 16);
-    showToast(["A bright little C", "The water sings back", "One more star, found"][collected % 3]);
+    showToast(collected === NOTE_TOTAL ? "The First Resonance is complete" : "A resonant note found");
     if (collected === NOTE_TOTAL) {
       finishVoyage("won");
     }
@@ -592,7 +587,7 @@
     context.closePath();
     context.fill();
 
-    for (let tier = 0; tier < 4; tier += 1) {
+    for (let tier = 0; tier < 3; tier += 1) {
       const radiusX = WORLD.width * (.49 - tier * .055);
       const radiusY = height * (.53 - tier * .07);
       const tierGlow = .11 + tier * .055;
@@ -606,7 +601,7 @@
     }
     context.shadowBlur = 0;
 
-    const pillarPositions = [.035, .12, .205, .29, .71, .795, .88, .965];
+    const pillarPositions = [.05, .18, .31, .69, .82, .95];
     for (const position of pillarPositions) {
       const x = WORLD.width * position;
       const offsetX = x - centerX;
@@ -616,7 +611,7 @@
       pillar.addColorStop(.18, "rgba(230, 190, 119, .23)");
       pillar.addColorStop(1, "rgba(209, 168, 97, .035)");
       context.strokeStyle = pillar;
-      context.lineWidth = position === .035 || position === .965 ? 2 : 1.3;
+      context.lineWidth = position === .05 || position === .95 ? 2 : 1.3;
       context.beginPath();
       context.moveTo(x, archY);
       context.lineTo(x, baseY + height * .07);
@@ -644,10 +639,10 @@
       context.fill();
     }
 
-    for (let key = 0; key < 9; key += 1) {
-      const x = centerX + (key - 4) * 15;
-      const keyHeight = 12 + (4 - Math.abs(key - 4)) * 4;
-      const y = baseY - height * .13 + Math.abs(key - 4) * 3;
+    for (let key = 0; key < 7; key += 1) {
+      const x = centerX + (key - 3) * 18;
+      const keyHeight = 12 + (3 - Math.abs(key - 3)) * 4;
+      const y = baseY - height * .13 + Math.abs(key - 3) * 3;
       context.fillStyle = `rgba(224, 185, 116, ${.16 + Math.sin(time * 2 + key) * .035})`;
       context.shadowColor = "rgba(247, 205, 132, .28)";
       context.shadowBlur = 8;
@@ -676,8 +671,8 @@
     context.font = "16px Georgia, serif";
     context.textAlign = "center";
     context.fillStyle = "rgba(231, 198, 139, .53)";
-    for (let note = 0; note < 4; note += 1) {
-      const x = WORLD.width * (.17 + note * .22);
+    for (let note = 0; note < 2; note += 1) {
+      const x = WORLD.width * (.34 + note * .32);
       const y = height * (.2 + Math.sin(time * .65 + note * 1.8) * .018);
       context.globalAlpha = .46 + (Math.sin(time * 1.2 + note) + 1) * .19;
       context.fillText(note % 2 === 0 ? "♪" : "♫", x, y);
@@ -732,14 +727,23 @@
       context.restore();
 
       const pulse = .8 + Math.sin(time * 2.1 + index) * .2;
-      context.fillStyle = `rgba(247, 211, 147, ${.13 * pulse})`;
+      context.fillStyle = `rgba(247, 211, 147, ${.2 * pulse})`;
       context.beginPath();
-      context.arc(mirror.x, mirror.y, 13, 0, Math.PI * 2);
+      context.arc(mirror.x, mirror.y, 16, 0, Math.PI * 2);
       context.fill();
+      context.strokeStyle = `rgba(255, 224, 169, ${.35 + glow * .3})`;
+      context.lineWidth = 1;
+      context.beginPath();
+      context.arc(mirror.x, mirror.y, 9, 0, Math.PI * 2);
+      context.stroke();
       context.fillStyle = alignment.aligned ? "#b5ead5" : "#f2d394";
       context.beginPath();
-      context.arc(mirror.x, mirror.y, 3.1, 0, Math.PI * 2);
+      context.arc(mirror.x, mirror.y, 4.5, 0, Math.PI * 2);
       context.fill();
+      context.fillStyle = "#fff2cf";
+      context.font = "bold 18px monospace";
+      context.textAlign = "center";
+      context.fillText(index === 0 ? "A" : "B", mirror.x, mirror.y + 4);
     });
 
     context.strokeStyle = `rgba(${beamColor}, ${.3 + glow * .35})`;
@@ -773,34 +777,62 @@
     context.restore();
   }
 
-  function drawReefs(time) {
-    for (const reef of reefs) {
-      const x = reef.x * WORLD.width;
-      const y = reef.y * height;
-      const radius = reef.radius + Math.sin(time * 1.6 + reef.phase) * 2;
-      context.fillStyle = "rgba(12, 32, 35, .9)";
+  function drawShoals(time) {
+    for (let index = 0; index < shoals.length; index += 1) {
+      const shoal = getShoalPosition(shoals[index], elapsed);
+      const pulse = .9 + Math.sin(time * 2 + index) * .1;
+      const glow = context.createRadialGradient(shoal.x, shoal.y, 2, shoal.x, shoal.y, shoal.radius * 2.7);
+      glow.addColorStop(0, "rgba(226, 180, 103, .2)");
+      glow.addColorStop(.55, "rgba(226, 180, 103, .08)");
+      glow.addColorStop(1, "rgba(226, 180, 103, 0)");
+      context.fillStyle = glow;
       context.beginPath();
-      context.ellipse(x, y + 6, radius * 1.25, radius * .48, -.13, 0, Math.PI * 2);
+      context.arc(shoal.x, shoal.y, shoal.radius * 2.7, 0, Math.PI * 2);
       context.fill();
 
-      context.fillStyle = "#192f32";
-      context.strokeStyle = "rgba(190, 160, 114, .28)";
-      context.lineWidth = 1;
+      context.save();
+      context.setLineDash([7, 6]);
+      context.lineDashOffset = -time * 7;
+      context.strokeStyle = `rgba(246, 202, 125, ${.62 * pulse})`;
+      context.lineWidth = 1.7;
       context.beginPath();
-      context.moveTo(x - radius, y + 6);
-      context.quadraticCurveTo(x - radius * .68, y - radius * .55, x - radius * .23, y - radius * .43);
-      context.quadraticCurveTo(x + radius * .08, y - radius * 1.05, x + radius * .3, y - radius * .34);
-      context.quadraticCurveTo(x + radius * 1.03, y - radius * .23, x + radius, y + 6);
-      context.closePath();
-      context.fill();
+      context.ellipse(shoal.x, shoal.y, shoal.radius * 2.05, shoal.radius * 1.45, Math.sin(time * .4 + index) * .08, 0, Math.PI * 2);
       context.stroke();
-      context.fillStyle = "rgba(206, 185, 143, .46)";
-      context.beginPath();
-      context.arc(x - radius * .24, y - radius * .12, 1.4, 0, Math.PI * 2);
-      context.fill();
-      context.beginPath();
-      context.arc(x + radius * .39, y + radius * .08, 1, 0, Math.PI * 2);
-      context.fill();
+      context.restore();
+
+      const rocks = [
+        { x: -.55, y: .12, scale: .58 },
+        { x: -.16, y: -.22, scale: .78 },
+        { x: .28, y: .08, scale: 1 },
+        { x: .62, y: -.1, scale: .54 }
+      ];
+      for (let rockIndex = 0; rockIndex < rocks.length; rockIndex += 1) {
+        const rock = rocks[rockIndex];
+        const bob = Math.sin(time * .85 + rockIndex + index) * 1.5;
+        const rockX = shoal.x + rock.x * shoal.radius;
+        const rockY = shoal.y + rock.y * shoal.radius + bob;
+        context.fillStyle = "#342f28";
+        context.strokeStyle = "rgba(255, 213, 145, .82)";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.ellipse(rockX, rockY, shoal.radius * .3 * rock.scale, shoal.radius * .22 * rock.scale, -.2, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+        context.fillStyle = "rgba(255, 229, 174, .8)";
+        context.beginPath();
+        context.arc(rockX - 2, rockY - 2, 1.4, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      context.fillStyle = "rgba(8, 25, 30, .84)";
+      context.fillRect(shoal.x - 58, shoal.y - shoal.radius * 1.75 - 25, 116, 24);
+      context.strokeStyle = "rgba(246, 202, 125, .64)";
+      context.lineWidth = 1;
+      context.strokeRect(shoal.x - 58, shoal.y - shoal.radius * 1.75 - 25, 116, 24);
+      context.fillStyle = "#ffe0a2";
+      context.font = "bold 18px monospace";
+      context.textAlign = "center";
+      context.fillText(`SHOAL 0${index + 1}`, shoal.x, shoal.y - shoal.radius * 1.75 - 8);
     }
   }
 
@@ -963,7 +995,7 @@
     if (!context || !canvas.width || !canvas.height) return;
     const time = elapsed + performance.now() / 1000;
     drawBackground(time);
-    drawReefs(time);
+    drawShoals(time);
     drawSafeLane(time);
     drawNotes(time);
     drawParticles();

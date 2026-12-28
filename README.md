@@ -1,8 +1,8 @@
-# Marimba Sextant
+# Marimba Sextant — Level 1: The First Resonance
 
-A small, responsive canvas game about sailing a night sea by starlight. Collect seven glowing notes, listen to their marimba tones, and avoid the reefs.
+The first beginner-friendly voyage is a single-screen amphitheater: tune two connected sextant nodes, gather two resonant notes, and steer around two clearly marked, slowly drifting shoals.
 
-The opening menu and playable canvas share a layered golden percussion amphitheater above animated night water, with glowing stage lights, marimba bars, drifting notes, rotating sextant mirrors, and an instructions dialog.
+The golden horizon mirrors rotate gently above animated night water. A forgiving alignment window opens an 8.5-second safe lane, and three lanterns give you room to learn.
 
 ## Play
 
@@ -17,7 +17,7 @@ Open `index.html` in a modern browser. No build step or external packages are re
 - **Touch:** On-screen directional pad on narrow screens
 - **Sound:** Toggle with the speaker button
 
-Match your pitch to the rotating mirror beams to open a temporary safe lane. Reefs only spare the boat while it is inside that lane. The compass pointer leads to the next note. Bring all seven notes home to finish the voyage; three collisions with the reefs end the trip.
+Match your pitch to the rotating mirror beams to open a temporary safe lane. Shoals only spare the boat while it is inside that lane. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
 
 ## Files
 
