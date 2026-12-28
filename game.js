@@ -3,6 +3,15 @@
 
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
+  const mainMenu = document.querySelector("#main-menu");
+  const pageShell = document.querySelector(".page-shell");
+  const menuPlayButton = document.querySelector("#menu-play-button");
+  const instructionsButton = document.querySelector("#instructions-button");
+  const instructionsDialog = document.querySelector("#instructions-dialog");
+  const instructionsCloseButton = document.querySelector("#instructions-close");
+  const instructionsPlayButton = document.querySelector("#instructions-play-button");
+  const menuSoundButton = document.querySelector("#menu-sound-button");
+  const menuSoundLabel = document.querySelector("#menu-sound-label");
   const overlay = document.querySelector("#game-overlay");
   const overlaySymbol = document.querySelector("#overlay-symbol");
   const overlayKicker = document.querySelector("#overlay-kicker");
@@ -44,6 +53,7 @@
   let height = WORLD.height;
   let audioEnabled = true;
   let audioContext = null;
+  let menuLeaving = false;
   let toastTimer = 0;
   let animationId = 0;
 
@@ -131,6 +141,39 @@
     gain.connect(audio.destination);
     oscillator.start(now);
     oscillator.stop(now + duration);
+  }
+
+  function syncSoundButtons() {
+    soundButton.setAttribute("aria-pressed", String(audioEnabled));
+    soundButton.setAttribute("aria-label", audioEnabled ? "Turn sound off" : "Turn sound on");
+    menuSoundButton.setAttribute("aria-pressed", String(audioEnabled));
+    menuSoundButton.setAttribute("aria-label", audioEnabled ? "Sound on" : "Sound off");
+    menuSoundLabel.textContent = audioEnabled ? "Sound on" : "Sound off";
+  }
+
+  function toggleSound() {
+    audioEnabled = !audioEnabled;
+    syncSoundButtons();
+    if (audioEnabled) {
+      getAudioContext();
+      playTone(523.25, .22, .08, "sine");
+    }
+  }
+
+  function beginMenuVoyage() {
+    if (menuLeaving) return;
+    menuLeaving = true;
+    if (audioEnabled) getAudioContext();
+    mainMenu.classList.add("is-leaving");
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 550;
+    window.setTimeout(() => {
+      mainMenu.hidden = true;
+      document.body.classList.remove("menu-open");
+      pageShell.inert = false;
+      mobileControls.inert = false;
+      startVoyage();
+      pauseButton.focus({ preventScroll: true });
+    }, delay);
   }
 
   function showToast(message) {
@@ -528,13 +571,18 @@
 
   function handleKeyDown(event) {
     const key = event.key.toLowerCase();
+    if (key === "escape" && instructionsDialog.open) {
+      event.preventDefault();
+      instructionsDialog.close();
+      return;
+    }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
     if (key === "escape" || key === "p") {
       togglePause();
       return;
     }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) keys.add(key);
-    if ((key === "enter" || key === " ") && state !== "running") startVoyage();
+    if ((key === "enter" || key === " ") && state !== "running" && mainMenu.hidden) startVoyage();
   }
 
   function handleKeyUp(event) {
@@ -562,15 +610,12 @@
 
   startButton.addEventListener("click", startVoyage);
   pauseButton.addEventListener("click", togglePause);
-  soundButton.addEventListener("click", () => {
-    audioEnabled = !audioEnabled;
-    soundButton.setAttribute("aria-pressed", String(audioEnabled));
-    soundButton.setAttribute("aria-label", audioEnabled ? "Turn sound off" : "Turn sound on");
-    if (audioEnabled) {
-      getAudioContext();
-      playTone(523.25, .22, .08, "sine");
-    }
-  });
+  menuPlayButton.addEventListener("click", beginMenuVoyage);
+  instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
+  instructionsCloseButton.addEventListener("click", () => instructionsDialog.close());
+  instructionsPlayButton.addEventListener("click", () => instructionsDialog.close());
+  soundButton.addEventListener("click", toggleSound);
+  menuSoundButton.addEventListener("click", toggleSound);
   window.addEventListener("keydown", handleKeyDown, { passive: false });
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", () => {
@@ -591,8 +636,10 @@
   });
 
   createStars();
+  syncSoundButtons();
   setOverlay("ready");
   resizeCanvas();
   lastFrame = performance.now();
   animationId = window.requestAnimationFrame(frame);
+  menuPlayButton.focus({ preventScroll: true });
 })();
