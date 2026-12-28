@@ -232,6 +232,7 @@ h1 em { color: var(--gold); font-weight: 500; }
 
 .canvas-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.68; min-height: 300px; border: 1px solid var(--line); background: #0b2a34; isolation: isolate; }
 #game-canvas { display: block; width: 100%; height: 100%; }
+.canvas-frame.is-playing #game-canvas { cursor: crosshair; touch-action: none; }
 .canvas-vignette { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(5, 23, 29, .2), transparent 30%, transparent 70%, rgba(5, 23, 29, .12)), linear-gradient(0deg, rgba(5, 23, 29, .15), transparent 25%); }
 .canvas-coordinate, .canvas-caption { position: absolute; z-index: 2; color: rgba(201, 214, 194, .59); font-size: 8px; pointer-events: none; }
 .canvas-coordinate { top: 15px; right: 16px; }

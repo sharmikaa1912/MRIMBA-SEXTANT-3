@@ -2,6 +2,7 @@
   "use strict";
 
   const canvas = document.querySelector("#game-canvas");
+  const canvasFrame = document.querySelector("#game-frame");
   const context = canvas.getContext("2d");
   const mainMenu = document.querySelector("#main-menu");
   const pageShell = document.querySelector(".page-shell");
@@ -32,7 +33,7 @@
   const NOTE_TOTAL = 7;
   const keys = new Set();
   const pointer = { angle: 0 };
-  const player = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 13, speed: 205, vx: 0, vy: 0, invulnerable: 0 };
+  const player = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 13, speed: 205, vx: 0, vy: 0, heading: -.12, invulnerable: 0 };
   const palette = ["#f1cb85", "#a9d8bd", "#a9c7dc", "#e7a885", "#d4b1cf", "#a8d7ce", "#f0d18a"];
   const reefs = [
     { x: .23, y: .28, radius: 28, phase: .4 },
@@ -46,6 +47,8 @@
   let notes = [];
   let stars = [];
   let particles = [];
+  let destination = null;
+  let wakeTimer = 0;
   let collected = 0;
   let lives = 3;
   let elapsed = 0;
@@ -109,6 +112,7 @@
     height = canvas.height / scale;
     const heightRatio = height / previousHeight;
     player.y *= heightRatio;
+    if (destination) destination.y *= heightRatio;
     notes.forEach((note) => { note.y *= heightRatio; });
     particles.forEach((particle) => {
       particle.y *= heightRatio;
@@ -236,6 +240,7 @@
   function startVoyage() {
     if (state === "paused") {
       state = "running";
+      canvasFrame.classList.add("is-playing");
       overlay.classList.add("is-hidden");
       pauseButton.setAttribute("aria-label", "Pause voyage");
       statusLabel.textContent = "The blue hour";
@@ -247,15 +252,19 @@
     lives = 3;
     elapsed = 0;
     particles = [];
+    destination = null;
+    wakeTimer = 0;
     player.x = WORLD.width / 2;
     player.y = height / 2;
     player.vx = 0;
     player.vy = 0;
+    player.heading = -.12;
     player.invulnerable = 0;
     createNotes();
     noteCountLabel.textContent = `0/${NOTE_TOTAL}`;
     lanternCountLabel.textContent = String(lives);
     state = "running";
+    canvasFrame.classList.add("is-playing");
     overlay.classList.add("is-hidden");
     pauseButton.disabled = false;
     pauseButton.setAttribute("aria-label", "Pause voyage");
@@ -269,6 +278,7 @@
     if (state === "running") {
       state = "paused";
       keys.clear();
+      canvasFrame.classList.remove("is-playing");
       mobileControls.classList.remove("is-active");
       pauseButton.setAttribute("aria-label", "Resume voyage");
       setOverlay("paused");
@@ -288,11 +298,32 @@
     if (keys.has("arrowright") || keys.has("d")) dx += 1;
     if (keys.has("arrowup") || keys.has("w")) dy -= 1;
     if (keys.has("arrowdown") || keys.has("s")) dy += 1;
-    const magnitude = Math.hypot(dx, dy) || 1;
-    dx /= magnitude;
-    dy /= magnitude;
-    const targetVx = dx * player.speed;
-    const targetVy = dy * player.speed;
+    const keyboardInput = ["arrowleft", "a", "arrowright", "d", "arrowup", "w", "arrowdown", "s"].some((key) => keys.has(key));
+    if (keyboardInput) destination = null;
+    let targetSpeed = player.speed;
+    if (destination && !keyboardInput) {
+      const offsetX = destination.x - player.x;
+      const offsetY = destination.y - player.y;
+      const distance = Math.hypot(offsetX, offsetY);
+      if (distance < 9) {
+        player.x = destination.x;
+        player.y = destination.y;
+        player.vx = 0;
+        player.vy = 0;
+        destination = null;
+      } else {
+        dx = offsetX / distance;
+        dy = offsetY / distance;
+        targetSpeed = Math.min(player.speed, Math.sqrt(distance) * 16);
+      }
+    }
+    const magnitude = Math.hypot(dx, dy);
+    if (magnitude > 0) {
+      dx /= magnitude;
+      dy /= magnitude;
+    }
+    const targetVx = dx * targetSpeed;
+    const targetVy = dy * targetSpeed;
     player.vx += (targetVx - player.vx) * Math.min(1, delta * 6);
     player.vy += (targetVy - player.vy) * Math.min(1, delta * 6);
     if (!dx && !dy) {
@@ -301,6 +332,31 @@
     }
     player.x = Math.max(25, Math.min(WORLD.width - 25, player.x + player.vx * delta));
     player.y = Math.max(31, Math.min(height - 31, player.y + player.vy * delta));
+    const velocity = Math.hypot(player.vx, player.vy);
+    if (velocity > 8) {
+      const desiredHeading = Math.atan2(player.vy, player.vx) + Math.PI / 2;
+      const turn = Math.atan2(Math.sin(desiredHeading - player.heading), Math.cos(desiredHeading - player.heading));
+      player.heading += turn * Math.min(1, delta * 8);
+    }
+    if (velocity > 42) {
+      wakeTimer += delta;
+      if (wakeTimer >= .085) {
+        wakeTimer %= .085;
+        particles.push({
+          x: player.x - Math.sin(player.heading) * 15,
+          y: player.y + Math.cos(player.heading) * 15,
+          vx: -player.vx * .08 + (Math.random() - .5) * 7,
+          vy: -player.vy * .08 + (Math.random() - .5) * 7,
+          life: .34,
+          maxLife: .34,
+          size: 1 + Math.random() * 1.7,
+          color: "#b7d2c8",
+          opacity: .43
+        });
+      }
+    } else {
+      wakeTimer = 0;
+    }
 
     const target = notes.find((note) => !note.collected);
     if (target) {
@@ -352,6 +408,8 @@
   function finishVoyage(result) {
     state = result;
     keys.clear();
+    destination = null;
+    canvasFrame.classList.remove("is-playing");
     pauseButton.disabled = true;
     mobileControls.classList.remove("is-active");
     if (result === "won") playTone(783.99, 1.2, .14, "sine");
@@ -588,18 +646,26 @@
   }
 
   function drawBoat(time) {
-    const bob = Math.sin(time * 2.4) * 1.8;
-    const heading = Math.hypot(player.vx, player.vy) > 8 ? Math.atan2(player.vy, player.vx) + Math.PI / 2 : -.12;
+    const speed = Math.hypot(player.vx, player.vy);
+    const bob = Math.sin(time * 2.4) * 1.8 + Math.sin(time * 8) * Math.min(speed / player.speed, 1) * .55;
     context.save();
     context.translate(player.x, player.y + bob);
-    context.rotate(heading);
     if (player.invulnerable > 0 && Math.floor(time * 12) % 2 === 0) context.globalAlpha = .4;
 
+    const glow = context.createRadialGradient(0, 0, 2, 0, 0, 42);
+    glow.addColorStop(0, `rgba(230, 186, 113, ${.12 + Math.min(speed / player.speed, 1) * .12})`);
+    glow.addColorStop(1, "rgba(230, 186, 113, 0)");
+    context.fillStyle = glow;
+    context.beginPath();
+    context.arc(0, 0, 42, 0, Math.PI * 2);
+    context.fill();
+
+    context.rotate(player.heading);
     context.fillStyle = "rgba(2, 15, 19, .45)";
     context.beginPath();
-    context.ellipse(0, 9, 16, 5, 0, 0, Math.PI * 2);
+    context.ellipse(0, 9, 16 + Math.min(speed / player.speed, 1) * 3, 5, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#dfc28b";
+    context.fillStyle = "#b98250";
     context.strokeStyle = "#f0d9a8";
     context.lineWidth = 1;
     context.beginPath();
@@ -612,18 +678,30 @@
     context.closePath();
     context.fill();
     context.stroke();
-    context.fillStyle = "#a76d49";
+    context.fillStyle = "#e6d1a5";
     context.beginPath();
-    context.moveTo(0, -12);
-    context.lineTo(0, 6);
-    context.lineTo(6, 5);
+    context.moveTo(-1, -13);
+    context.lineTo(-1, -2);
+    context.lineTo(8, -4);
     context.closePath();
     context.fill();
-    context.strokeStyle = "rgba(240, 218, 172, .65)";
+    context.fillStyle = "#c8a572";
     context.beginPath();
-    context.moveTo(-2, -4);
-    context.lineTo(-2, 8);
+    context.moveTo(-1, -10);
+    context.lineTo(-1, -3);
+    context.lineTo(-7, -5);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(244, 224, 184, .82)";
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(0, -15);
+    context.lineTo(0, 8);
     context.stroke();
+    context.fillStyle = "#f2d89e";
+    context.beginPath();
+    context.arc(0, -16, 1.8, 0, Math.PI * 2);
+    context.fill();
 
     context.restore();
 
@@ -646,22 +724,50 @@
     context.fill();
     context.restore();
 
-    context.strokeStyle = "rgba(224, 199, 144, .17)";
+    context.strokeStyle = `rgba(224, 199, 144, ${.14 + Math.min(speed / player.speed, 1) * .18})`;
     context.lineWidth = 1;
     context.beginPath();
-    context.ellipse(player.x, player.y + bob + 8, 22 + Math.sin(time * 3) * 2, 7, 0, 0, Math.PI * 2);
+    context.ellipse(player.x, player.y + bob + 8, 22 + Math.sin(time * 3) * 2 + Math.min(speed / player.speed, 1) * 7, 7 + Math.min(speed / player.speed, 1) * 2, 0, 0, Math.PI * 2);
     context.stroke();
   }
 
   function drawParticles() {
     for (const particle of particles) {
-      context.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+      context.globalAlpha = Math.max(0, particle.life / particle.maxLife) * (particle.opacity || 1);
       context.fillStyle = particle.color;
       context.beginPath();
       context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       context.fill();
     }
     context.globalAlpha = 1;
+  }
+
+  function drawDestination(time) {
+    if (!destination) return;
+    const pulse = 8 + Math.sin(time * 5) * 1.5;
+    context.save();
+    context.strokeStyle = "rgba(231, 193, 121, .32)";
+    context.lineWidth = 1;
+    context.setLineDash([3, 8]);
+    context.beginPath();
+    context.moveTo(player.x, player.y);
+    context.lineTo(destination.x, destination.y);
+    context.stroke();
+    context.setLineDash([]);
+
+    context.strokeStyle = "rgba(241, 208, 145, .72)";
+    context.beginPath();
+    context.arc(destination.x, destination.y, pulse + 7, 0, Math.PI * 2);
+    context.stroke();
+    context.globalAlpha = .9;
+    context.beginPath();
+    context.arc(destination.x, destination.y, pulse, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = "#f4d28f";
+    context.beginPath();
+    context.arc(destination.x, destination.y, 2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
   }
 
   function draw() {
@@ -671,6 +777,7 @@
     drawReefs(time);
     drawNotes(time);
     drawParticles();
+    drawDestination(time);
     drawBoat(time);
   }
 
@@ -708,6 +815,19 @@
     keys.delete(event.key.toLowerCase());
   }
 
+  function chartCourse(event) {
+    if (state !== "running" || (event.button !== undefined && event.button !== 0)) return;
+    const bounds = canvas.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * WORLD.width;
+    const y = ((event.clientY - bounds.top) / bounds.height) * height;
+    destination = {
+      x: Math.max(32, Math.min(WORLD.width - 32, x)),
+      y: Math.max(38, Math.min(height - 38, y))
+    };
+    showToast("Course charted");
+    playTone(659.25, .16, .035, "sine");
+  }
+
   function setTouchDirection(event, active) {
     const button = event.target.closest("[data-direction]");
     if (!button) return;
@@ -729,6 +849,7 @@
 
   startButton.addEventListener("click", startVoyage);
   pauseButton.addEventListener("click", togglePause);
+  canvas.addEventListener("pointerdown", chartCourse);
   menuPlayButton.addEventListener("click", beginMenuVoyage);
   instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
   instructionsCloseButton.addEventListener("click", () => instructionsDialog.close());

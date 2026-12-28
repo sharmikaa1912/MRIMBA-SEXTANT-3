@@ -11,6 +11,7 @@ Open `index.html` in a modern browser. No build step or external packages are re
 ## Controls
 
 - **Move:** Arrow keys or W A S D
+- **Chart a course:** Click or tap the water; keyboard steering takes over immediately
 - **Pause / resume:** P, Escape, or the pause button
 - **Touch:** On-screen directional pad on narrow screens
 - **Sound:** Toggle with the speaker button
