@@ -23,7 +23,9 @@ Open `index.html` in a modern browser. No build step or external packages are re
 
 The in-voyage HUD tracks the two-note objective, mirror alignment progress and safe-lane countdown, vessel condition, and remaining lanterns. Quick control reminders stay visible beneath the chart; the finish overlay celebrates a completed voyage and records the time at sea.
 
-Tune the pitch and both mirror angles until the beams meet the next note. Misalignment shows a warm-colored miss marker and plays a soft low tone; a green lock chimes and opens the temporary safe lane. Shoal warning rings brighten coral when you are close and unprotected, and mint when the lane shields you. Outside the lane, a shoal collision costs one lantern, cancels your course, and gently pushes the boat clear. The compass pointer leads to each note. Bring both notes home to complete Level 1; three shoal collisions end the voyage.
+Bringing both notes home wins Level 1 and saves a Level 2 unlock in browser storage when available; the next chart is marked “coming soon” until its gameplay is added. Three shoal collisions end the voyage. Both the win and failure screens offer a fresh Level 1 restart, which resets notes, lanterns, pitch, and mirror angles.
+
+Tune the pitch and both mirror angles until the beams meet the next note. Misalignment shows a warm-colored miss marker and plays a soft low tone; a green lock chimes and opens the temporary safe lane. Shoal warning rings brighten coral when you are close and unprotected, and mint when the lane shields you. Outside the lane, a shoal collision costs one lantern, cancels your course, and gently pushes the boat clear. The compass pointer leads to each note.
 
 ## Files
 

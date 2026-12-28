@@ -27,12 +27,15 @@
   const instructionsPlayButton = document.querySelector("#instructions-play-button");
   const menuSoundButton = document.querySelector("#menu-sound-button");
   const menuSoundLabel = document.querySelector("#menu-sound-label");
+  const menuUnlockStatus = document.querySelector("#menu-unlock-status");
   const overlay = document.querySelector("#game-overlay");
   const overlaySymbol = document.querySelector("#overlay-symbol");
   const overlayKicker = document.querySelector("#overlay-kicker");
   const overlayTitle = document.querySelector("#overlay-title");
   const overlayCopy = document.querySelector("#overlay-copy");
   const overlayHint = document.querySelector("#overlay-hint");
+  const levelTwoUnlock = document.querySelector("#level-two-unlock");
+  const levelTwoUnlockDetail = document.querySelector("#level-two-unlock-detail");
   const startButton = document.querySelector("#start-button");
   const startLabel = document.querySelector("#start-label");
   const pauseButton = document.querySelector("#pause-button");
@@ -47,6 +50,7 @@
 
   const WORLD = { width: 960, height: 570 };
   const NOTE_TOTAL = 2;
+  const LEVEL_TWO_UNLOCK_KEY = "marimba-sextant.level-two-unlocked";
   const keys = new Set();
   const pointer = { angle: 0 };
   const player = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 13, speed: 205, vx: 0, vy: 0, heading: -.12, invulnerable: 0 };
@@ -68,6 +72,8 @@
   let wakeTimer = 0;
   let collected = 0;
   let lives = 3;
+  let levelTwoUnlocked = false;
+  let progressStorageAvailable = true;
   let elapsed = 0;
   let lastFrame = 0;
   let height = WORLD.height;
@@ -340,6 +346,40 @@
     }
   }
 
+  function updateLevelUnlockDisplay() {
+    menuUnlockStatus.hidden = !levelTwoUnlocked;
+    menuUnlockStatus.textContent = progressStorageAvailable
+      ? "✦ LEVEL 02 UNLOCKED · NEXT CHART COMING SOON"
+      : "✦ LEVEL 02 UNLOCKED · THIS VISIT ONLY";
+    levelTwoUnlockDetail.textContent = progressStorageAvailable
+      ? "Next chart coming soon · progress saved on this browser"
+      : "Next chart coming soon · unlocked for this visit";
+  }
+
+  function loadLevelUnlock() {
+    try {
+      levelTwoUnlocked = window.localStorage.getItem(LEVEL_TWO_UNLOCK_KEY) === "true";
+    } catch (error) {
+      progressStorageAvailable = false;
+      console.warn("Level unlock progress could not be read from browser storage.", error);
+    }
+    updateLevelUnlockDisplay();
+  }
+
+  function unlockLevelTwo() {
+    if (levelTwoUnlocked) return;
+    levelTwoUnlocked = true;
+    if (progressStorageAvailable) {
+      try {
+        window.localStorage.setItem(LEVEL_TWO_UNLOCK_KEY, "true");
+      } catch (error) {
+        progressStorageAvailable = false;
+        console.warn("Level 2 was unlocked for this visit but could not be saved.", error);
+      }
+    }
+    updateLevelUnlockDisplay();
+  }
+
   function beginMenuVoyage() {
     if (menuLeaving) return;
     menuLeaving = true;
@@ -411,6 +451,7 @@
     overlayHint.textContent = content.hint;
     statusLabel.textContent = content.status;
     overlay.dataset.state = type;
+    levelTwoUnlock.hidden = !(type === "won" && levelTwoUnlocked);
     if (type === "ready") {
       updateNoteProgress();
       setPlayerStatus("READY TO SAIL", "Find both notes and keep clear of shoals", "ready");
@@ -423,6 +464,7 @@
       objectiveStatusLabel.textContent = "Voyage ended · try another chart";
     }
     overlay.classList.remove("is-hidden");
+    if (type !== "ready") startButton.focus({ preventScroll: true });
   }
 
   function startVoyage() {
@@ -433,6 +475,7 @@
       pauseButton.setAttribute("aria-label", "Pause voyage");
       statusLabel.textContent = "The First Resonance";
       setPlayerStatus("SAILING", "Follow the gold pointer", "calm");
+      pauseButton.focus({ preventScroll: true });
       lastFrame = performance.now();
       mobileControls.classList.add("is-active");
       return;
@@ -451,6 +494,11 @@
     player.vy = 0;
     player.heading = -.12;
     player.invulnerable = 0;
+    pitchAngle = 180;
+    mirrorAngles[0] = -22;
+    mirrorAngles[1] = 28;
+    updatePitchDisplay();
+    updateMirrorDisplays();
     createNotes();
     updateNoteProgress();
     lanternCountLabel.textContent = String(lives);
@@ -461,6 +509,7 @@
     pauseButton.setAttribute("aria-label", "Pause voyage");
     statusLabel.textContent = "The First Resonance";
     setPlayerStatus("SAILING", "Follow the gold pointer", "calm");
+    pauseButton.focus({ preventScroll: true });
     mobileControls.classList.add("is-active");
     getAudioContext();
     showToast("Level 1 · follow both golden nodes");
@@ -640,7 +689,10 @@
     canvasFrame.classList.remove("is-playing");
     pauseButton.disabled = true;
     mobileControls.classList.remove("is-active");
-    if (result === "won") playTone(783.99, 1.2, .14, "sine");
+    if (result === "won") {
+      unlockLevelTwo();
+      playTone(783.99, 1.2, .14, "sine");
+    }
     setOverlay(result);
   }
 
@@ -1269,6 +1321,7 @@
   });
 
   createStars();
+  loadLevelUnlock();
   syncSoundButtons();
   updatePitchDisplay();
   updateMirrorDisplays();
